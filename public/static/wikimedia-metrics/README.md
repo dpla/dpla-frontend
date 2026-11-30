@@ -80,7 +80,9 @@ Used only for the `?show=dpla` and `?hub=` views to walk two levels of the Commo
 
 `onReady` fires on both the initial load **and** every subsequent client-side remount (e.g. navigating away and back), unlike `onLoad` which fires only once. On the first visit, `metrics.js` is injected and calls `initMetrics()` automatically at the bottom of the script; on remounts, `window.initMetrics` is already defined and is called directly.
 
-`metrics.js` calls `google.charts.load(...)` at parse time, storing the returned promise in `chartsReady`. All panel open paths (auto-open and click) wait on `chartsReady` before calling `fetchData`, guarding against `google.visualization` not yet being available.
+`metrics.js` calls `google.charts.load(...)` at parse time, storing the returned promise in `chartsReady`. Panels fetch and render the total and monthly list without waiting on it; only `drawChart` waits on `chartsReady`, guarding against `google.visualization` not yet being available.
+
+If Charts fails to load, `chartsReady` rejects and each panel hides its chart area and shows a "The chart could not be loaded." error above the list.
 
 ### Filter-view flash prevention
 

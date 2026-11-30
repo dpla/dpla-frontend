@@ -1,11 +1,16 @@
-// Module-level promise: resolves when the Google Charts library is fully loaded.
-// Starting the load here (at script parse time, before DOMContentLoaded) gives
-// the library maximum time to initialize, avoiding a race condition where the
-// Wikimedia API responds before google.visualization is available.
-const chartsReady = google.charts.load('current', { packages: ['corechart', 'line'] });
+const CHARTS_LOAD_TIMEOUT_MS = 30000;
 
-// In the Next.js/WordPress context, DOMContentLoaded may have already fired by
-// the time this script is injected. Check readyState and call immediately if so.
+const chartsReady = Promise.race([
+    google.charts.load('current', { packages: ['corechart', 'line'] }),
+    new Promise((resolve, reject) => {
+        setTimeout(() => reject(new Error('Timed out loading Google Charts')), CHARTS_LOAD_TIMEOUT_MS);
+    }),
+]);
+
+chartsReady.catch(error => {
+    console.error('Error loading Google Charts:', error);
+});
+
 function initMetrics() {
 
     // URL parameter contract:
@@ -33,13 +38,10 @@ function initMetrics() {
         if (dashboardH1) dashboardH1.textContent = hubTitle;
     }
 
-    // Fetch the live allow-list of Wikimedia Commons categories (one category per line)
-    // directly from the canonical source via the GitLab REST API.
+    // Allow-list of Wikimedia Commons categories, one per line.
     const ALLOW_LIST_URL = 'https://gitlab.wikimedia.org/api/v4/projects/repos%2Fdata-engineering%2Fairflow-dags/repository/files/main%2Fdags%2Fcommons%2Fcommons_category_allow_list.tsv/raw?ref=main';
 
-    // Prepare a reusable status banner element.
-    // Initial load relies on disabled form buttons as the "not ready" signal.
-    // The banner is inserted only in the allow-list fetch error path below.
+    // Status banner if allow-list fetch fails
     const wrapper = document.querySelector('.wikimedia-metrics-wrapper');
     if (!wrapper) {
         console.error('metrics.js: .wikimedia-metrics-wrapper not found');
@@ -49,8 +51,6 @@ function initMetrics() {
     loadingBanner.id = 'metrics-loading-banner';
     loadingBanner.className = 'metrics-status-banner';
     loadingBanner.textContent = 'Loading category data…';
-    // Do not insert the banner on initial load — disabled buttons already signal
-    // "not ready". The banner is only inserted in the error path below.
 
     // Disable form buttons so native submission cannot fire while event
     // handlers are not yet attached (they are wired inside .then()).
@@ -118,7 +118,6 @@ function initMetrics() {
             // ── Panel helpers ────────────────────────────────────────────────────────
 
             // Appends the "Back" button. `href` defaults to the base URL (no params).
-            // Attached once per view, outside any loop, to avoid duplicate listeners.
             function appendBackButton(href = window.location.href.split(/[?#]/)[0]) {
                 const back = document.createElement('button');
                 back.className    = 'back';
@@ -138,12 +137,8 @@ function initMetrics() {
             //
             // max-height is driven by inline style because CSS transitions on max-height
             // require a concrete pixel value; setting it to null collapses to CSS default (0).
-            // openPanel() sets an initial height from scrollHeight, then fetchData()
-            // recalculates once the chart and list content have been rendered.
             //
             // autoOpen=true expands the panel immediately and fetches data without a click.
-            // Both auto-open and click-open paths wait on chartsReady before calling
-            // fetchData, guarding against google.visualization not yet being available.
             function addPanel(category, autoOpen, target = container, options = {}) {
                 const { extraLink = null, displayName = null } = options;
 
@@ -160,8 +155,7 @@ function initMetrics() {
                 button.textContent = displayName || categoryDisplayName(category);
                 buttonParent.appendChild(button);
 
-                // Hub drill-down link: rendered as a shaded bubble to the right of the
-                // panel header. Shown only when the panel is open.
+                // Hub drill-down link, shown only while the panel is open.
                 let linkAnchor = null;
                 if (extraLink) {
                     linkAnchor = document.createElement('a');
@@ -185,10 +179,9 @@ function initMetrics() {
                     button.classList.add('active');
                     content.classList.add('open');
                     chartDiv.classList.add('open');
-                    // Use the current scrollHeight as an initial max-height (typically
-                    // just the "Loading..." placeholder). fetchData() recalculates both
-                    // values after the chart and monthly list have been rendered so that
-                    // panels with many years of data are never clipped.
+                    // Initial max-height fits the "Loading..." placeholder. It is
+                    // recalculated once the list and chart render, so long panels
+                    // are never clipped.
                     content.style.maxHeight = content.scrollHeight + 'px';
                     chartDiv.style.maxHeight = chartDiv.scrollHeight + 'px';
                     if (linkAnchor) linkAnchor.style.display = 'inline-flex';
@@ -205,7 +198,7 @@ function initMetrics() {
 
                 if (autoOpen) {
                     openPanel();
-                    chartsReady.then(() => fetchData(content, category, chartDiv));
+                    fetchData(content, category, chartDiv);
                 }
 
                 button.addEventListener('click', function () {
@@ -214,7 +207,7 @@ function initMetrics() {
                     } else {
                         openPanel();
                         if (!content.dataset.loaded) {
-                            chartsReady.then(() => fetchData(content, category, chartDiv));
+                            fetchData(content, category, chartDiv);
                         }
                     }
                 });
@@ -340,9 +333,7 @@ function initMetrics() {
                     });
 
             } else if (id === 'dpla') {
-                // Show a loading message while the Wikimedia Commons category tree is
-                // fetched. fetchDplaCategories makes ~20-50 parallel API calls (one per
-                // hub) and returns { root, hubs, hubInstitutions } grouped by depth.
+                // fetchDplaCategories makes ~20-50 parallel API calls (one per hub).
                 container.innerHTML = '<p>Loading DPLA institutions…</p>';
                 fetchDplaCategories()
                     .then(({ root, hubs, hubInstitutions }) => {
@@ -374,8 +365,6 @@ function initMetrics() {
         })
         .catch(error => {
             console.error('Error fetching allow list:', error);
-            // Use the closure reference (not getElementById) so the banner can be
-            // updated even if loadingBanner.remove() was already called mid-.then().
             if (!loadingBanner.parentNode) {
                 wrapper.insertBefore(loadingBanner, wrapper.querySelector('#showDpla'));
             }
@@ -388,9 +377,7 @@ function initMetrics() {
 // it directly on client-side remounts without re-injecting this script.
 window.initMetrics = initMetrics;
 
-// Run immediately if the DOM is ready, otherwise wait for DOMContentLoaded.
-// This handles both direct page loads and Next.js script injection (where
-// DOMContentLoaded has already fired by the time the script runs).
+// DOMContentLoaded has already fired when the Next.js page injects this script.
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initMetrics);
 } else {
@@ -399,8 +386,8 @@ if (document.readyState === 'loading') {
 
 /**
  * Fetches monthly pageview data for a Wikimedia Commons category from the
- * Wikimedia Analytics REST API, then renders a Google Charts line chart and
- * a monthly breakdown list into the given panel elements.
+ * Wikimedia Analytics REST API, then renders a monthly breakdown list and a
+ * Google Charts line chart into the given panel elements.
  *
  * API endpoint docs:
  *   https://wikimedia.org/api/rest_v1/#/Commons%20Analytics%20Data/get_metrics_commons_analytics_pageviews_per_category_monthly__category__depth__access__start__end_
@@ -410,7 +397,6 @@ if (document.readyState === 'loading') {
  * @param {HTMLElement} chartDiv  - Chart container element
  */
 function fetchData(content, category, chartDiv) {
-    // Normalize any spaces to underscores and percent-encode for the API path.
     const encodedCategory = encodeURIComponent(category.replace(/\s+/g, '_'));
 
     fetch(`https://wikimedia.org/api/rest_v1/metrics/commons-analytics/pageviews-per-category-monthly/${encodedCategory}/deep/all-wikis/00000101/99991231`)
@@ -425,24 +411,9 @@ function fetchData(content, category, chartDiv) {
                     item['pageview-count']
                 ]);
 
-                // Sum all monthly counts for the lifetime total.
                 const total = pageviews.reduce((sum, [, count]) => sum + count, 0);
                 const oldest = pageviews[0][0];
 
-                // Build a Google Charts DataTable and draw the line chart.
-                const chartData = new google.visualization.DataTable();
-                chartData.addColumn('string', 'Timestamp');
-                chartData.addColumn('number', 'Views');
-                chartData.addRows(pageviews);
-
-                new google.visualization.LineChart(chartDiv).draw(chartData, {
-                    hAxis: { title: 'Time' },
-                    vAxis: { title: 'Views' },
-                    focusTarget: 'category',
-                    lineWidth: 3,
-                });
-
-                // Build the monthly list for the text panel.
                 const listItems = pageviews
                     .map(([month, count]) => `<li>${month}: ${count.toLocaleString()} views</li>`)
                     .join('');
@@ -456,6 +427,8 @@ function fetchData(content, category, chartDiv) {
                         chartDiv.style.maxHeight = chartDiv.scrollHeight + 'px';
                     }, 0);
                 }
+
+                drawChart(content, chartDiv, pageviews);
             } else {
                 content.innerHTML = '<p>No data available.</p>';
                 chartDiv.style.display = 'none';
@@ -477,6 +450,43 @@ function fetchData(content, category, chartDiv) {
                 }, 0);
             }
             console.error('Error fetching data:', error);
+        });
+}
+
+/**
+ * Draws the pageview line chart once Google Charts has loaded.
+ * If it fails, hides the chart area + add error note.
+ */
+function drawChart(content, chartDiv, pageviews) {
+    chartsReady
+        .then(() => {
+            const chartData = new google.visualization.DataTable();
+            chartData.addColumn('string', 'Timestamp');
+            chartData.addColumn('number', 'Views');
+            chartData.addRows(pageviews);
+
+            new google.visualization.LineChart(chartDiv).draw(chartData, {
+                hAxis: { title: 'Time' },
+                vAxis: { title: 'Views' },
+                focusTarget: 'category',
+                lineWidth: 3,
+            });
+
+            if (chartDiv.classList.contains('open')) {
+                setTimeout(() => {
+                    chartDiv.style.maxHeight = chartDiv.scrollHeight + 'px';
+                }, 0);
+            }
+        })
+        .catch(error => {
+            chartDiv.style.display = 'none';
+            content.insertAdjacentHTML('afterbegin', '<p>The chart could not be loaded.</p>');
+            if (content.classList.contains('open')) {
+                setTimeout(() => {
+                    content.style.maxHeight = content.scrollHeight + 'px';
+                }, 0);
+            }
+            console.error('Error drawing chart:', error);
         });
 }
 
@@ -510,8 +520,7 @@ async function fetchDplaCategories() {
         level1.map(cat => fetchSubcategories(COMMONS_API, cat))
     );
 
-    // Build a Map from each hub name to its list of institution names.
-    // Preserves the hub→institution relationship for the ?hub= drill-down view.
+    // Maps each hub to its institutions for the ?hub= drill-down view.
     const hubInstitutions = new Map();
     level1.forEach((hub, i) => {
         hubInstitutions.set(normalize(hub), level2Arrays[i].map(normalize));
@@ -585,7 +594,6 @@ function categoryDisplayName(category) {
     const prefix = 'Media contributed by ';
     if (name.startsWith(prefix)) {
         name = name.slice(prefix.length);
-        // Strip lowercase "the " but preserve uppercase "The" as part of the name.
         if (name.startsWith('the ')) {
             name = name.slice(4);
         }
