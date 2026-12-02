@@ -6,7 +6,15 @@ import OptionsBar from "components/SearchComponents/OptionsBar";
 import FiltersList from "components/SearchComponents/FiltersList";
 import MainContent from "components/SearchComponents/MainContent";
 
-import { getDataProviderName, getItemThumbnail, getSearchPageTitle, isBalanced } from "lib";
+import {
+  dateRangeStart,
+  dateRangeEnd,
+  getDataProviderName,
+  getItemThumbnail,
+  getSearchPageTitle,
+  isBalanced,
+  isDateRangeReversed,
+} from "lib";
 import {
   safeFetch,
   isUpstreamUnavailable,
@@ -241,18 +249,19 @@ export async function getServerSideProps(context) {
         facet = facet.replace(".begin", "");
         facet = facet.replace(".end", "");
         // dates are special (also all those pretty/uglifiers should be one object instead of three but ¯\_(ツ)_/¯)
-        let dateQuery = [];
-        let beginYear = "";
-        let endYear = "";
-        if (query.before && !isNaN(Number(query.before))) {
-          beginYear = Number(query.before);
-          const beginYearString = String(beginYear).padStart(4, "0");
-          dateQuery.push(`${facet}.before=${beginYearString}-01-01`);
+        // Ignore range that starts after it ends
+        if (isDateRangeReversed(query.after, query.before)) {
+          return "";
         }
-        if (query.after && !isNaN(Number(query.after))) {
-          endYear = Number(query.after);
-          const endYearString = String(endYear).padStart(4, "0");
-          dateQuery.push(`${facet}.after=${endYearString}-12-31`);
+        // Match items that overlap the range
+        let dateQuery = [];
+        const startDate = dateRangeStart(query.after);
+        if (startDate) {
+          dateQuery.push(`${facet}.after=${startDate}`);
+        }
+        const endDate = dateRangeEnd(query.before);
+        if (endDate) {
+          dateQuery.push(`${facet}.before=${endDate}`);
         }
         return dateQuery.join("&");
       }
