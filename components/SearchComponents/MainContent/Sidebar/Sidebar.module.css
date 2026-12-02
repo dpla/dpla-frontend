@@ -81,5 +81,15 @@
     border: 0.05rem solid var(--dimmedTextColor);
     border-radius: 0.125rem;
     padding: 0.5rem 0.5rem;
+
+    &[aria-invalid="true"] {
+      border-color: #b3261e;
+    }
   }
+}
+
+.dateError {
+  color: #b3261e;
+  font-size: 0.8125rem;
+  margin-bottom: 0.5rem;
 }

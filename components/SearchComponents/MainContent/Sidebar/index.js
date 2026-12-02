@@ -15,7 +15,10 @@ import {
 } from "constants/search";
 import {
   addCommasToNumber,
+  dateRangeStart,
+  dateRangeEnd,
   escapeForRegex,
+  isDateRangeReversed,
   isValidFacetQuery,
   removeQueryParams,
 } from "lib";
@@ -95,13 +98,31 @@ function FacetLink({ queryKey, termObject, disabled, isTooltip }) {
   );
 }
 
+const DATE_FORMATS = "YYYY, YYYY-MM or YYYY-MM-DD";
+
+// Error message for each date input (or null when valid)
+function getDateErrors(after, before) {
+  const errors = { afterError: null, beforeError: null };
+  if (after !== "" && !dateRangeStart(after)) {
+    errors.afterError = `Enter a valid "From" date: ${DATE_FORMATS}.`;
+  }
+  if (before !== "" && !dateRangeEnd(before)) {
+    errors.beforeError = `Enter a valid "To" date: ${DATE_FORMATS}.`;
+  }
+  if (isDateRangeReversed(after, before)) {
+    errors.beforeError = 'Enter a "To" date on or after the "From" date.';
+  }
+  return errors;
+}
+
 class DateFacet extends React.Component {
   constructor(props) {
     super(props);
-    this.state = {
-      after: this.props.after || "",
-      before: this.props.before || "",
-    };
+    const after = this.props.after || "";
+    const before = this.props.before || "";
+    this.state = { after, before, ...getDateErrors(after, before) };
+    this.afterInput = React.createRef();
+    this.beforeInput = React.createRef();
   }
 
   componentDidUpdate(prevProps, prevState, snapshot) {
@@ -109,62 +130,32 @@ class DateFacet extends React.Component {
       this.props.after !== prevProps.after ||
       this.props.before !== prevProps.before
     ) {
-      this.setState((_prevState, props) => ({
-        after: props.after || "",
-        before: props.before || "",
-      }));
+      this.setState((_prevState, props) => {
+        const after = props.after || "";
+        const before = props.before || "";
+        return { after, before, ...getDateErrors(after, before) };
+      });
     }
   }
 
-  cleanText(target, compare) {
-    let year = target.value;
-    if (isNaN(year)) {
-      year = compare;
-      target.value = year;
-    }
-    return year;
+  // Clear a shown error once the text is fixed; new errors wait for blur
+  handleText(name, value) {
+    this.setState((prevState) => {
+      const dates = { after: prevState.after, before: prevState.before };
+      dates[name] = value.trim();
+      const errors = getDateErrors(dates.after, dates.before);
+      return {
+        ...dates,
+        afterError: prevState.afterError && errors.afterError,
+        beforeError: prevState.beforeError && errors.beforeError,
+      };
+    });
   }
 
-  handleAfterText = (event) => {
-    this.setState((prevState) => ({
-      before: prevState.before,
-      after: this.cleanText(event.target, prevState.after),
-    }));
-  };
-
-  validateAfter = (event) => {
-    this.setState((prevState) => {
-      const year = this.cleanText(event.target, prevState.after);
-      if (year !== "" && prevState.before !== "" && year > prevState.before) {
-        return {
-          before: prevState.before,
-          after: year,
-        };
-      } else {
-        return prevState;
-      }
-    });
-  };
-
-  handleBeforeText = (event) => {
-    this.setState((prevState) => ({
-      before: this.cleanText(event.target, prevState.before),
-      after: prevState.after,
-    }));
-  };
-
-  validateBefore = (event) => {
-    this.setState((prevState) => {
-      const year = this.cleanText(event.target, prevState.before);
-      if (year !== "" && prevState.after !== "" && year < prevState.after) {
-        return {
-          after: prevState.after,
-          before: prevState.after,
-        };
-      } else {
-        return prevState;
-      }
-    });
+  validate = () => {
+    this.setState((prevState) =>
+      getDateErrors(prevState.after, prevState.before),
+    );
   };
 
   handleKeyDown(e) {
@@ -175,6 +166,17 @@ class DateFacet extends React.Component {
 
   async handleDateSubmit(e) {
     e.preventDefault();
+    const errors = getDateErrors(this.state.after, this.state.before);
+    this.setState(errors);
+    if (errors.afterError) {
+      this.afterInput.current.focus();
+      return;
+    }
+    if (errors.beforeError) {
+      this.beforeInput.current.focus();
+      return;
+    }
+
     const dateProps = this.getDateProps();
     try {
       await Router.push({
@@ -198,6 +200,7 @@ class DateFacet extends React.Component {
   render() {
     // NOTE: this form should maybe be wrapping the entire sidebar?
     const { router } = this.props;
+    const { afterError, beforeError } = this.state;
     const formVals = {
       ...removeQueryParams(router.query, ["after", "before", "page"]),
       page: 1,
@@ -210,29 +213,48 @@ class DateFacet extends React.Component {
         onSubmit={(e) => this.handleDateSubmit(e)}
       >
         <label className={css.dateFacet} htmlFor="after-date">
-          <span>Between Year</span>
+          <span>From ({DATE_FORMATS})</span>
           <input
             id="after-date"
-            type="numeric"
+            type="text"
             name="after"
             value={this.state.after}
-            onChange={(e) => this.handleAfterText(e)}
-            onBlur={(e) => this.validateAfter(e)}
+            ref={this.afterInput}
+            aria-invalid={afterError ? "true" : "false"}
+            aria-describedby={afterError ? "after-date-error" : undefined}
+            onChange={(e) => this.handleText("after", e.target.value)}
+            onBlur={this.validate}
             onKeyDown={(e) => this.handleKeyDown(e)}
           />
         </label>
         <label className={css.dateFacet} htmlFor="before-date">
-          <span>and Year</span>
+          <span>To</span>
           <input
             id="before-date"
-            type="numeric"
+            type="text"
             name="before"
             value={this.state.before}
-            onChange={(e) => this.handleBeforeText(e)}
-            onBlur={(e) => this.validateBefore(e)}
+            ref={this.beforeInput}
+            aria-invalid={beforeError ? "true" : "false"}
+            aria-describedby={beforeError ? "before-date-error" : undefined}
+            onChange={(e) => this.handleText("before", e.target.value)}
+            onBlur={this.validate}
             onKeyDown={(e) => this.handleKeyDown(e)}
           />
         </label>
+        {/* Announce new errors from one live region */}
+        <div aria-live="polite">
+          {afterError && (
+            <p id="after-date-error" className={css.dateError}>
+              {afterError}
+            </p>
+          )}
+          {beforeError && (
+            <p id="before-date-error" className={css.dateError}>
+              {beforeError}
+            </p>
+          )}
+        </div>
         {Object.entries(formVals).map(([k, v]) => {
           return <input type="hidden" name={k} key={k} value={v} />;
         })}
