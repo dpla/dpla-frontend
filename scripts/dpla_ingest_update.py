@@ -1,6 +1,19 @@
+"""Refresh the hub ingest dates on the WordPress ingest timeline page, and post
+to Slack when a hub's date changes.
+
+The dates come from the live DPLA API, so a new date only shows up once the
+hub's records have been indexed, which is days after the ingest ran. The Slack
+alert therefore reports hubs whose date differs from what the page showed
+before this run, i.e. hubs whose new ingest has just gone live. The page is the
+only stored state.
+
+--dry-run prints what would change and posts or writes nothing.
+"""
+
 import html
 import os
 import re
+import sys
 import requests
 from datetime import datetime, timedelta
 from urllib.parse import quote
@@ -17,7 +30,13 @@ headers = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
 }
 now = datetime.now()
-yesterday = (now - timedelta(days=1)).strftime("%Y-%m-%d")
+DRY_RUN = "--dry-run" in sys.argv[1:]
+
+
+def annotate(level, message):
+    """Print a GitHub Actions annotation ("warning" or "error") so problems show
+    on the run's summary page, not just in the log."""
+    print(f"::{level}::{message}")
 
 
 def get_json(url, params=None):
@@ -50,7 +69,10 @@ for provider in providernames:
     )
     docs = data.get("docs", [])
     if not docs:
-        print(f"Warning: no docs returned for provider {provider['term']!r}")
+        annotate(
+            "warning",
+            f"No docs returned for provider {provider['term']!r}; it is left out of this run.",
+        )
         continue
     ingestdates[provider["term"]] = docs[0]["ingestDate"][:10]
 
@@ -87,6 +109,11 @@ def make_table(hubs):
     )
 
 
+# Reads a hub name and date back out of a row written by make_table; keep the two in step.
+ROW_PATTERN = re.compile(
+    r"<a href=\"[^\"]*\">(.*?)</a></strong></td><td>(\d{4}-\d{2}-\d{2})</td>"
+)
+
 new_tables = [make_table(group) for group in groups]
 
 # --- Fetch current page raw content ---
@@ -103,13 +130,38 @@ content = resp.json()["content"]["raw"]
 table_pattern = re.compile(r"<!-- wp:table -->.*?<!-- /wp:table -->", re.DOTALL)
 existing_tables = table_pattern.findall(content)
 
+# --- Which hubs have a different date from the one the page showed? ---
+previous_dates = {
+    html.unescape(hub): date
+    for table in existing_tables
+    for hub, date in ROW_PATTERN.findall(table)
+}
+if previous_dates:
+    changed_hubs = {
+        hub: (previous_dates.get(hub), date)
+        for hub, date in ingestdates.items()
+        if previous_dates.get(hub) != date
+    }
+else:
+    # The page's table markup no longer matches what make_table writes, so there
+    # is nothing to compare against. Don't announce every hub as changed.
+    annotate(
+        "warning",
+        "Could not read any hub dates from the existing page tables; skipping the Slack alert for this run.",
+    )
+    changed_hubs = {}
+
 if existing_tables == new_tables:
     print("No changes detected. WordPress update skipped.")
 elif len(existing_tables) != len(new_tables):
-    print(
-        f"ERROR: expected {len(new_tables)} table blocks on page, found {len(existing_tables)}. Aborting update."
+    annotate(
+        "error",
+        f"Expected {len(new_tables)} table blocks on the ingest timeline page, found {len(existing_tables)}. "
+        "Page not updated and no Slack alert sent.",
     )
     raise SystemExit(1)
+elif DRY_RUN:
+    print("Dry run: the page tables differ and would be rewritten.")
 else:
 
     def replacer(tables):
@@ -131,22 +183,39 @@ else:
     update_resp.raise_for_status()
     print("Data changed — page updated successfully!")
 
-# --- Slack alert if any hub ingested yesterday ---
-yesterday_hubs = {k: v for k, v in ingestdates.items() if v == yesterday}
-if yesterday_hubs:
-    lines = [f"*DPLA hubs ingested on {yesterday}:*"]
-    for hub in sorted(yesterday_hubs, key=yesterday_hubs.get, reverse=True):
-        lines.append(f"• {hub}: {yesterday_hubs[hub]}")
-    payload = {"text": "\n".join(lines)}
-    slack_resp = requests.post(SLACK_URL, json=payload, timeout=10)
-    slack_resp.raise_for_status()
-    print(f"Slack alert sent for {len(yesterday_hubs)} hub(s).")
-    if SLACK_MIRROR_URL:
-        # Best-effort: a mirror failure must not fail the job.
-        try:
-            requests.post(SLACK_MIRROR_URL, json=payload, timeout=10).raise_for_status()
-            print("Slack mirror alert sent.")
-        except requests.RequestException as e:
-            print(f"Warning: Slack mirror alert failed: {type(e).__name__}")
-else:
-    print(f"No hubs ingested on {yesterday}. No Slack alert sent.")
+# --- Slack alert for hubs whose ingest date changed since the page was last written ---
+if not changed_hubs:
+    print("No hub ingest dates to announce. No Slack alert sent.")
+    sys.exit()
+
+lines = ["*DPLA hubs with a new ingest now live in the index:*"]
+for hub, (old, new) in sorted(
+    changed_hubs.items(), key=lambda item: item[1][1], reverse=True
+):
+    lines.append(f"• {hub}: {new}" + (f" (was {old})" if old else " (new hub)"))
+payload = {"text": "\n".join(lines)}
+print(payload["text"])
+if DRY_RUN:
+    print("Dry run: Slack alert not sent.")
+    sys.exit()
+
+# The page above is already rewritten, so a failed post will not be retried
+# tomorrow. Fail the run loudly, naming the hubs, so it can be followed up.
+try:
+    requests.post(SLACK_URL, json=payload, timeout=10).raise_for_status()
+except requests.RequestException as e:
+    annotate(
+        "error",
+        f"Slack alert failed ({type(e).__name__}) and will not be retried. "
+        f"Hubs not announced: {', '.join(sorted(changed_hubs))}",
+    )
+    sys.exit(1)
+print(f"Slack alert sent for {len(changed_hubs)} hub(s).")
+
+if SLACK_MIRROR_URL:
+    # Best-effort: a mirror failure must not fail the job.
+    try:
+        requests.post(SLACK_MIRROR_URL, json=payload, timeout=10).raise_for_status()
+        print("Slack mirror alert sent.")
+    except requests.RequestException as e:
+        annotate("warning", f"Slack mirror alert failed ({type(e).__name__}).")
