@@ -126,7 +126,6 @@ resp = requests.get(
 resp.raise_for_status()
 content = resp.json()["content"]["raw"]
 
-# --- Only publish if data has changed ---
 table_pattern = re.compile(r"<!-- wp:table -->.*?<!-- /wp:table -->", re.DOTALL)
 existing_tables = table_pattern.findall(content)
 
@@ -146,7 +145,7 @@ if previous_dates:
 else:
     # The page's table markup no longer matches what make_table writes, so there
     # is nothing to compare against and no way to tell which hubs changed. The
-    # page is still rewritten below, which puts it back in a readable format, but
+    # page is still rewritten below, which puts it back in a readable format, and
     # the run then fails so the missed announcement is noticed.
     annotate(
         "error",
@@ -155,15 +154,59 @@ else:
     )
     changed_hubs = {}
 
-if existing_tables == new_tables:
-    print("No changes detected. WordPress update skipped.")
-elif len(existing_tables) != len(new_tables):
+if len(existing_tables) != len(new_tables):
     annotate(
         "error",
         f"Expected {len(new_tables)} table blocks on the ingest timeline page, found {len(existing_tables)}. "
         "Page not updated and no Slack alert sent.",
     )
-    raise SystemExit(1)
+    sys.exit(1)
+
+
+# --- Slack alert ---
+def announce(changes):
+    """Post the changed hubs to Slack. Exits non-zero if the primary post fails."""
+    if not changes:
+        print("No hub ingest dates to announce. No Slack alert sent.")
+        return
+    lines = ["*DPLA hubs with a new ingest now live in the index:*"]
+    for hub, (old, new) in sorted(
+        changes.items(), key=lambda item: item[1][1], reverse=True
+    ):
+        lines.append(f"• {hub}: {new}" + (f" (was {old})" if old else " (new hub)"))
+    payload = {"text": "\n".join(lines)}
+    print(payload["text"])
+    if DRY_RUN:
+        print("Dry run: Slack alert not sent.")
+        return
+    try:
+        requests.post(SLACK_URL, json=payload, timeout=10).raise_for_status()
+    except requests.RequestException as e:
+        annotate(
+            "error",
+            f"Slack alert failed ({type(e).__name__}). The page was left unchanged, so the next run will "
+            f"try again. Hubs not announced: {', '.join(sorted(changes))}",
+        )
+        sys.exit(1)
+    print(f"Slack alert sent for {len(changes)} hub(s).")
+    if SLACK_MIRROR_URL:
+        # Best-effort: a mirror failure must not fail the job.
+        try:
+            requests.post(SLACK_MIRROR_URL, json=payload, timeout=10).raise_for_status()
+            print("Slack mirror alert sent.")
+        except requests.RequestException as e:
+            annotate("warning", f"Slack mirror alert failed ({type(e).__name__}).")
+
+
+# The page is the record of what has been announced, so post before rewriting it:
+# if the post fails, the page keeps the old dates and the next run sees the same
+# differences and tries again. (If the post succeeds and the rewrite below then
+# fails, the next run announces the same hubs a second time.)
+announce(changed_hubs)
+
+# --- Only publish if data has changed ---
+if existing_tables == new_tables:
+    print("No changes detected. WordPress update skipped.")
 elif DRY_RUN:
     print("Dry run: the page tables differ and would be rewritten.")
 else:
@@ -184,44 +227,16 @@ else:
         json={"content": new_content},
         timeout=20,
     )
-    update_resp.raise_for_status()
+    try:
+        update_resp.raise_for_status()
+    except requests.RequestException as e:
+        annotate(
+            "error",
+            f"Page update failed ({type(e).__name__}). Any Slack alert above was already sent, "
+            "so the next run will announce the same hubs again.",
+        )
+        sys.exit(1)
     print("Data changed — page updated successfully!")
 
-# --- Slack alert for hubs whose ingest date changed since the page was last written ---
 if baseline_unreadable:
     sys.exit(1)  # reported above
-if not changed_hubs:
-    print("No hub ingest dates to announce. No Slack alert sent.")
-    sys.exit()
-
-lines = ["*DPLA hubs with a new ingest now live in the index:*"]
-for hub, (old, new) in sorted(
-    changed_hubs.items(), key=lambda item: item[1][1], reverse=True
-):
-    lines.append(f"• {hub}: {new}" + (f" (was {old})" if old else " (new hub)"))
-payload = {"text": "\n".join(lines)}
-print(payload["text"])
-if DRY_RUN:
-    print("Dry run: Slack alert not sent.")
-    sys.exit()
-
-# The page above is already rewritten, so a failed post will not be retried
-# tomorrow. Fail the run loudly, naming the hubs, so it can be followed up.
-try:
-    requests.post(SLACK_URL, json=payload, timeout=10).raise_for_status()
-except requests.RequestException as e:
-    annotate(
-        "error",
-        f"Slack alert failed ({type(e).__name__}) and will not be retried. "
-        f"Hubs not announced: {', '.join(sorted(changed_hubs))}",
-    )
-    sys.exit(1)
-print(f"Slack alert sent for {len(changed_hubs)} hub(s).")
-
-if SLACK_MIRROR_URL:
-    # Best-effort: a mirror failure must not fail the job.
-    try:
-        requests.post(SLACK_MIRROR_URL, json=payload, timeout=10).raise_for_status()
-        print("Slack mirror alert sent.")
-    except requests.RequestException as e:
-        annotate("warning", f"Slack mirror alert failed ({type(e).__name__}).")
