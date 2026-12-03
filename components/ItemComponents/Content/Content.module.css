@@ -220,6 +220,11 @@
 }
 
 /* Local Contexts (Traditional Knowledge / cultural-rights) Notices */
+/* One block per associated Project; extra space separates multiple Projects. */
+.lcProject:not(:last-of-type) {
+  margin-bottom: 1.5rem;
+}
+
 .lcNotice:not(:last-of-type) {
   margin-bottom: 1rem;
 }
