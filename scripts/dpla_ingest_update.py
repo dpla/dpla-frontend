@@ -39,6 +39,8 @@ def annotate(level, message):
     print(f"::{level}::{message}")
 
 
+# Read failures here and in the page fetch are left as plain tracebacks: nothing
+# has been posted or written yet, so the next run simply starts over.
 def get_json(url, params=None):
     resp = requests.get(url, params=params, timeout=20)
     resp.raise_for_status()
@@ -220,15 +222,14 @@ else:
         return _replace
 
     new_content = table_pattern.sub(replacer(new_tables), content)
-    update_resp = requests.post(
-        "https://dpla.wpengine.com/wp-json/wp/v2/pages/27879",
-        auth=auth,
-        headers=headers,
-        json={"content": new_content},
-        timeout=20,
-    )
     try:
-        update_resp.raise_for_status()
+        requests.post(
+            "https://dpla.wpengine.com/wp-json/wp/v2/pages/27879",
+            auth=auth,
+            headers=headers,
+            json={"content": new_content},
+            timeout=20,
+        ).raise_for_status()
     except requests.RequestException as e:
         annotate(
             "error",
