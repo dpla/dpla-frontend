@@ -136,6 +136,7 @@ previous_dates = {
     for table in existing_tables
     for hub, date in ROW_PATTERN.findall(table)
 }
+baseline_unreadable = not previous_dates
 if previous_dates:
     changed_hubs = {
         hub: (previous_dates.get(hub), date)
@@ -144,10 +145,13 @@ if previous_dates:
     }
 else:
     # The page's table markup no longer matches what make_table writes, so there
-    # is nothing to compare against. Don't announce every hub as changed.
+    # is nothing to compare against and no way to tell which hubs changed. The
+    # page is still rewritten below, which puts it back in a readable format, but
+    # the run then fails so the missed announcement is noticed.
     annotate(
-        "warning",
-        "Could not read any hub dates from the existing page tables; skipping the Slack alert for this run.",
+        "error",
+        "Could not read any hub dates from the existing page tables, so this run cannot tell which hubs "
+        "changed and sends no Slack alert. Check the page's revision history to see what changed.",
     )
     changed_hubs = {}
 
@@ -184,6 +188,8 @@ else:
     print("Data changed — page updated successfully!")
 
 # --- Slack alert for hubs whose ingest date changed since the page was last written ---
+if baseline_unreadable:
+    sys.exit(1)  # reported above
 if not changed_hubs:
     print("No hub ingest dates to announce. No Slack alert sent.")
     sys.exit()
