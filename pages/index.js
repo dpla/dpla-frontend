@@ -98,39 +98,29 @@ export async function getServerSideProps(context) {
   const { draftMode } = context;
   const authOptions = wpAuthFetchOptions(draftMode);
 
-  try {
-    // fetch home info, item count, guides menu, and news posts in parallel
-    const baseEndpoint = wpAcfUrl(`${PAGES_ENDPOINT}/${HOMEPAGE_ID}`);
-    const endpoint = draftMode ? wpDraftUrl(baseEndpoint) : baseEndpoint;
-    const apiUrl = `${process.env.API_URL}/items?page_size=0&api_key=${process.env.API_KEY}`;
-    const [homeRes, itemsRes, aboutMenuRes, newsRes] = await Promise.all([
-      safeFetch(endpoint, authOptions),
-      safeFetch(apiUrl),
-      safeFetch(ABOUT_MENU_ENDPOINT),
-      safeFetch(wpAcfUrl(NEWS_USER_ENDPOINT)),
-    ]);
+  // fetch home info, item count, guides menu, and news posts in parallel
+  const baseEndpoint = wpAcfUrl(`${PAGES_ENDPOINT}/${HOMEPAGE_ID}`);
+  const endpoint = draftMode ? wpDraftUrl(baseEndpoint) : baseEndpoint;
+  const apiUrl = `${process.env.API_URL}/items?page_size=0&api_key=${process.env.API_KEY}`;
+  const homePromise = safeFetch(endpoint, authOptions);
+  const secondaryPromise = Promise.all([
+    safeFetch(apiUrl),
+    safeFetch(ABOUT_MENU_ENDPOINT),
+    safeFetch(wpAcfUrl(NEWS_USER_ENDPOINT)),
+  ]);
 
+  try {
+    const homeRes = await homePromise;
     if (isUpstreamUnavailable(homeRes))
-      return upstreamUnavailable(
-        context.res,
-        homeRes,
-        itemsRes,
-        aboutMenuRes,
-        newsRes,
-      );
+      return upstreamUnavailable(context.res, homeRes);
     if (!homeRes?.ok) {
-      await cancelBodies(homeRes, itemsRes, aboutMenuRes, newsRes);
+      await cancelBodies(homeRes);
       return { notFound: true };
     }
     const homepageJson = await safeJson(homeRes);
-    if (homepageJson === null)
-      return upstreamUnavailable(
-        context.res,
-        homeRes,
-        itemsRes,
-        aboutMenuRes,
-        newsRes,
-      );
+    if (homepageJson === null) return upstreamUnavailable(context.res, homeRes);
+
+    const [itemsRes, aboutMenuRes, newsRes] = await secondaryPromise;
 
     // fetch featured exhibits data
     const featuredExhibitSlugs = homepageJson.acf.featured_exhibits;
@@ -268,6 +258,9 @@ export async function getServerSideProps(context) {
       return upstreamUnavailable(context.res);
     }
     throw e;
+  } finally {
+    // Release secondary responses left unread by an early return or error
+    secondaryPromise.then((responses) => cancelBodies(...responses));
   }
 }
 
