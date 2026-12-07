@@ -103,11 +103,11 @@ export async function getServerSideProps(context) {
   const endpoint = draftMode ? wpDraftUrl(baseEndpoint) : baseEndpoint;
   const apiUrl = `${process.env.API_URL}/items?page_size=0&api_key=${process.env.API_KEY}`;
   const homePromise = safeFetch(endpoint, authOptions);
-  const secondaryPromise = Promise.all([
+  const secondaryPromises = [
     safeFetch(apiUrl),
     safeFetch(ABOUT_MENU_ENDPOINT),
     safeFetch(wpAcfUrl(NEWS_USER_ENDPOINT)),
-  ]);
+  ];
 
   try {
     const homeRes = await homePromise;
@@ -120,7 +120,8 @@ export async function getServerSideProps(context) {
     const homepageJson = await safeJson(homeRes);
     if (homepageJson === null) return upstreamUnavailable(context.res, homeRes);
 
-    const [itemsRes, aboutMenuRes, newsRes] = await secondaryPromise;
+    const [itemsRes, aboutMenuRes, newsRes] =
+      await Promise.all(secondaryPromises);
 
     // fetch featured exhibits data
     const featuredExhibitSlugs = homepageJson.acf.featured_exhibits;
@@ -260,7 +261,9 @@ export async function getServerSideProps(context) {
     throw e;
   } finally {
     // Release secondary responses left unread by an early return or error
-    secondaryPromise.then((responses) => cancelBodies(...responses));
+    for (const promise of secondaryPromises) {
+      promise.then((response) => cancelBodies(response));
+    }
   }
 }
 
