@@ -214,18 +214,13 @@ export async function getServerSideProps(context) {
 
   if (query.q) {
     // unescaped slashes and colons will blow up the API query
-    query.q = query.q.replace("/", "").replace(":", "");
+    query.q = query.q.replace(/[\/:]/g, "").trim().substring(0, 200);
+    query.q = query.q.replace(/[\uD800-\uDBFF]$/, "").replace(/\\+$/, "");
   }
 
-  let q = query.q
-    ? encodeURIComponent(query.q.trim())
-        .replace(/'/g, "%27")
-        .replace(/"/g, "%22")
+  const q = query.q
+    ? encodeURIComponent(query.q).replace(/'/g, "%27").replace(/"/g, "%22")
     : "";
-
-  if (q.length > 200) {
-    q = q.substring(0, 200);
-  }
 
   let filters = isLocal && local.filters ? local.filters : [];
   let tags = isLocal && local.tags ? local.tags : [];
@@ -404,15 +399,17 @@ export async function getServerSideProps(context) {
 
     const facetsParam = `&facets=${theseFacets.join(",")}&${facetQueries}`;
     const filtersParam = filters.map((x) => `&filter=${x}`).join("");
-    const tagsParam = tags.map((x) => `&tags=${x}`).join("");
+    const tagsParam = tags
+      .map((x) => `&tags=${encodeURIComponent(x)}`)
+      .join("");
     const url =
       `${process.env.API_URL}/items` +
       `?api_key=${process.env.API_KEY}` +
       `&exact_field_match=true` +
       `&q=${q}` +
-      `&page=${page}` +
+      `&page=${encodeURIComponent(page)}` +
       `&page_size=${page_size}` +
-      `&sort_order=${sort_order}` +
+      `&sort_order=${encodeURIComponent(sort_order)}` +
       `&sort_by=${sort_by}` +
       facetsParam +
       filtersParam +
