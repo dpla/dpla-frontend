@@ -25,6 +25,7 @@ import { washObject } from "lib/washObject";
 import serializeJsonLd from "lib/serializeJsonLd";
 import {
   safeFetch,
+  cancelBodies,
   wpAuthFetchOptions,
   wpAcfUrl,
   wpDraftUrl,
@@ -98,17 +99,38 @@ export async function getServerSideProps(context) {
   const authOptions = wpAuthFetchOptions(draftMode);
 
   try {
-    // fetch home info
+    // fetch home info, item count, guides menu, and news posts in parallel
     const baseEndpoint = wpAcfUrl(`${PAGES_ENDPOINT}/${HOMEPAGE_ID}`);
     const endpoint = draftMode ? wpDraftUrl(baseEndpoint) : baseEndpoint;
-    const homeRes = await safeFetch(endpoint, authOptions);
+    const apiUrl = `${process.env.API_URL}/items?page_size=0&api_key=${process.env.API_KEY}`;
+    const [homeRes, itemsRes, aboutMenuRes, newsRes] = await Promise.all([
+      safeFetch(endpoint, authOptions),
+      safeFetch(apiUrl),
+      safeFetch(ABOUT_MENU_ENDPOINT),
+      safeFetch(wpAcfUrl(NEWS_USER_ENDPOINT)),
+    ]);
+
     if (isUpstreamUnavailable(homeRes))
-      return upstreamUnavailable(context.res, homeRes);
+      return upstreamUnavailable(
+        context.res,
+        homeRes,
+        itemsRes,
+        aboutMenuRes,
+        newsRes,
+      );
     if (!homeRes?.ok) {
+      await cancelBodies(homeRes, itemsRes, aboutMenuRes, newsRes);
       return { notFound: true };
     }
     const homepageJson = await safeJson(homeRes);
-    if (homepageJson === null) return upstreamUnavailable(context.res, homeRes);
+    if (homepageJson === null)
+      return upstreamUnavailable(
+        context.res,
+        homeRes,
+        itemsRes,
+        aboutMenuRes,
+        newsRes,
+      );
 
     // fetch featured exhibits data
     const featuredExhibitSlugs = homepageJson.acf.featured_exhibits;
@@ -146,10 +168,8 @@ export async function getServerSideProps(context) {
       }
     });
 
-    // fetch item count
+    // item count
     let headerDescription = homepageJson.acf.header_description;
-    const apiUrl = `${process.env.API_URL}/items?page_size=0&api_key=${process.env.API_KEY}`;
-    const itemsRes = await safeFetch(apiUrl);
     let itemCount = 0; // default handles unexpected error
     if (itemsRes?.ok) {
       const itemsJson = await safeJson(itemsRes);
@@ -174,7 +194,6 @@ export async function getServerSideProps(context) {
 
     // fetch user guides data
     let guides = [];
-    const aboutMenuRes = await safeFetch(ABOUT_MENU_ENDPOINT);
     if (!aboutMenuRes?.ok) {
       console.log("Unable to load user guides.", aboutMenuRes?.status);
     } else {
@@ -222,9 +241,8 @@ export async function getServerSideProps(context) {
       }
     }
 
-    // fetch news posts
+    // news posts
     let newsItems = [];
-    const newsRes = await safeFetch(wpAcfUrl(NEWS_USER_ENDPOINT));
     if (!newsRes?.ok) {
       console.log("Unable to load news posts.", newsRes?.status);
     } else {
