@@ -207,6 +207,11 @@ export async function getServerSideProps(context) {
     query.q = query.q[0];
   }
 
+  if (query.q) {
+    // Truncate before balance check
+    query.q = query.q.substring(0, 200).replace(/[\uD800-\uDBFF]$/, "");
+  }
+
   if (query.q && !isBalanced(query.q)) {
     // User gave us something that will blow up, strip it out.
     query.q = query.q.replace(/['"\[\](){}]/g, "");
@@ -214,8 +219,7 @@ export async function getServerSideProps(context) {
 
   if (query.q) {
     // unescaped slashes and colons will blow up the API query
-    query.q = query.q.replace(/[\/:]/g, "").trim().substring(0, 200);
-    query.q = query.q.replace(/[\uD800-\uDBFF]$/, "").replace(/\\+$/, "");
+    query.q = query.q.replace(/[\/:]/g, "").trim().replace(/\\+$/, "");
   }
 
   const q = query.q
