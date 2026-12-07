@@ -209,7 +209,7 @@ export async function getServerSideProps(context) {
 
   if (query.q) {
     // Truncate before balance check
-    query.q = query.q.substring(0, 200).replace(/[\uD800-\uDBFF]$/, "");
+    query.q = query.q.trim().substring(0, 200).replace(/[\uD800-\uDBFF]$/, "");
   }
 
   if (query.q && !isBalanced(query.q)) {
