@@ -24,6 +24,8 @@ DPLA_KEY = os.environ["DPLA_API_KEY"]
 SLACK_URL = os.environ["DPLA_SLACK_WEBHOOK"]
 # Optional: Incoming Webhook for a second workspace that gets a copy of the alert.
 SLACK_MIRROR_URL = os.environ.get("DPLA_SLACK_MIRROR_WEBHOOK", "").strip()
+# Optional: webhook from a Microsoft Teams channel's Workflows app, for another copy.
+TEAMS_MIRROR_URL = os.environ.get("DPLA_TEAMS_MIRROR_WEBHOOK", "").strip()
 
 auth = (WP_USER, WP_PASSWORD)
 headers = {
@@ -166,17 +168,48 @@ if len(existing_tables) != len(new_tables):
 
 
 # --- Slack alert ---
+def teams_card(title, rows):
+    """Build a Teams webhook payload (an Adaptive Card): a bold title, then one line per row.
+
+    Teams reads card text as markdown, so characters it would take as formatting
+    are escaped in the rows.
+    """
+    blocks = [{"type": "TextBlock", "wrap": True, "weight": "Bolder", "text": title}]
+    for row in rows:
+        text = re.sub(r"([\\*_\[\]])", r"\\\1", row)
+        blocks.append(
+            {"type": "TextBlock", "wrap": True, "spacing": "None", "text": text}
+        )
+    return {
+        "type": "message",
+        "attachments": [
+            {
+                "contentType": "application/vnd.microsoft.card.adaptive",
+                "content": {
+                    "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+                    "type": "AdaptiveCard",
+                    "version": "1.4",
+                    "msteams": {"width": "Full"},
+                    "body": blocks,
+                },
+            }
+        ],
+    }
+
+
 def announce(changes):
     """Post the changed hubs to Slack. Exits non-zero if the primary post fails."""
     if not changes:
         print("No hub ingest dates to announce. No Slack alert sent.")
         return
-    lines = ["*DPLA hubs with a new ingest now live in the index:*"]
-    for hub, (old, new) in sorted(
-        changes.items(), key=lambda item: item[1][1], reverse=True
-    ):
-        lines.append(f"• {hub}: {new}" + (f" (was {old})" if old else " (new hub)"))
-    payload = {"text": "\n".join(lines)}
+    title = "DPLA hubs with a new ingest now live in the index:"
+    rows = [
+        f"• {hub}: {new}" + (f" (was {old})" if old else " (new hub)")
+        for hub, (old, new) in sorted(
+            changes.items(), key=lambda item: item[1][1], reverse=True
+        )
+    ]
+    payload = {"text": "\n".join([f"*{title}*"] + rows)}
     print(payload["text"])
     if DRY_RUN:
         print("Dry run: Slack alert not sent.")
@@ -191,13 +224,19 @@ def announce(changes):
         )
         sys.exit(1)
     print(f"Slack alert sent for {len(changes)} hub(s).")
-    if SLACK_MIRROR_URL:
-        # Best-effort: a mirror failure must not fail the job.
+    # Copies are best-effort: a mirror failure must not fail the job.
+    mirrors = (
+        ("Slack mirror", SLACK_MIRROR_URL, payload),
+        ("Teams mirror", TEAMS_MIRROR_URL, teams_card(title, rows)),
+    )
+    for name, url, body in mirrors:
+        if not url:
+            continue
         try:
-            requests.post(SLACK_MIRROR_URL, json=payload, timeout=10).raise_for_status()
-            print("Slack mirror alert sent.")
+            requests.post(url, json=body, timeout=10).raise_for_status()
+            print(f"{name} alert sent.")
         except requests.RequestException as e:
-            annotate("warning", f"Slack mirror alert failed ({type(e).__name__}).")
+            annotate("warning", f"{name} alert failed ({type(e).__name__}).")
 
 
 # The page is the record of what has been announced, so post before rewriting it:
