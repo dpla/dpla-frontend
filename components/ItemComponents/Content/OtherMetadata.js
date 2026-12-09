@@ -2,6 +2,7 @@ import React from "react";
 
 import ItemTermValuePair from "./ItemTermValuePair";
 import FacetLink from "./FacetLink";
+import LocalContextsNotices from "./LocalContextsNotices";
 import { clickThroughEvent } from "./itemEvents";
 
 import { clickThroughLinkProps, joinIfArray, readMyRights } from "lib";
@@ -157,6 +158,7 @@ function OtherMetadata({ item }) {
             {rights.description !== "" && <br />}
           </ItemTermValuePair>
         )}
+        <LocalContextsNotices item={item} />
         {item.rights && (
           <ItemTermValuePair heading="Rights">
             {!Array.isArray(item.rights) ? (
