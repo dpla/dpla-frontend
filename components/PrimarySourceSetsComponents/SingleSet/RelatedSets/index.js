@@ -11,6 +11,7 @@ import css from "./RelatedSets.module.css";
 import utils from "stylesheets/utils.module.css";
 
 function RelatedSets({ sets }) {
+  if (!sets?.length) return null;
   const setChildren = sets.map((set, index) => (
     <div key={`${set.name}-${index}`} className={css.item}>
       <Link

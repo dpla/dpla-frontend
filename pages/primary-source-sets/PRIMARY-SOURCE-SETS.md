@@ -97,7 +97,7 @@ dateCreated     string    ISO date (e.g. "2016-04-08")
 author          Author[]  Educators who created the set (see below)
 about           Tag[]     Subject and time period tags (see below)
 hasPart         Part[]    All content parts: sources, overview, teaching guide, resources (see below)
-isRelatedTo     Set[]     Related sets (same structure, partial — slug and image only)
+isRelatedTo     Set[]     Related sets (same structure, partial — slug and image only). Generated when the set is merged; may name unpublished sets, which the set page leaves out
 ```
 
 ### Author
@@ -347,7 +347,6 @@ This file controls:
 - The overview text (`hasPart` entry with `name: "Overview"`, `text` in Markdown)
 - The list of sources (`hasPart` entries with `disambiguatingDescription: "source"`)
 - Additional resources (`hasPart` entry with `name: "Resources"`, `text` in Markdown)
-- Related sets (`isRelatedTo` array)
 
 #### Editing discussion questions or classroom activities — `data/{slug}/guide.json`
 
