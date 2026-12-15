@@ -15,6 +15,7 @@ import { removeQueryParams } from "lib";
 import { washObject } from "lib/washObject";
 import { safeFetch, checkResponseForSSRSafe, upstreamUnavailable, isUpstreamUnavailable, safeJson } from "lib/safeFetch";
 import isValidPSSSlug from "lib/isValidPSSSlug";
+import { getPublishedPssSlugs, onlyPublished } from "lib/publishedPssSets";
 import ServiceUnavailable from "components/shared/ServiceUnavailable";
 
 const videoIcon = "/static/placeholderImages/Video.svg";
@@ -52,9 +53,12 @@ function SingleSet({ set, temporarilyUnavailable }) {
 export async function getServerSideProps(context) {
   const set = context.params?.set;
   if (!isValidPSSSlug(set)) return { notFound: true };
-  const api = await safeFetch(
-    `${process.env.API_URL}/pss/sets/${encodeURIComponent(set)}?api_key=${process.env.API_KEY}`,
-  );
+  const [api, publishedSlugs] = await Promise.all([
+    safeFetch(
+      `${process.env.API_URL}/pss/sets/${encodeURIComponent(set)}?api_key=${process.env.API_KEY}`,
+    ),
+    getPublishedPssSlugs(),
+  ]);
   if (isUpstreamUnavailable(api)) {
     return upstreamUnavailable(context.res, api);
   }
@@ -80,7 +84,11 @@ export async function getServerSideProps(context) {
   });
 
   const props = washObject({
-    set: { ...json, hasPart: parts },
+    set: {
+      ...json,
+      hasPart: parts,
+      isRelatedTo: onlyPublished(json.isRelatedTo, publishedSlugs),
+    },
   });
 
   return {
