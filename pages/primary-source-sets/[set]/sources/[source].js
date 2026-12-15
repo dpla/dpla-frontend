@@ -124,7 +124,9 @@ export async function getServerSideProps(context) {
   });
 
   // PSS records often lack provider entries.
-  // Fetch the DPLA record (like exhibitions do) and let its fields fill the events.
+  // Fetch the DPLA record (like exhibitions do) and let its fields fill the
+  // events and the links to the item. A source with no DPLA item, or whose
+  // item is gone, gets neither.
   const dplaItemId = getItemId(sanitizedSourceJson);
   let dplaItem = null;
   if (DPLA_ITEM_ID_REGEX.test(dplaItemId)) {
@@ -139,6 +141,9 @@ export async function getServerSideProps(context) {
         partner: record.partner,
         contributor: record.contributor,
         collection: record.collection,
+        // Read here, not through parseDplaItemRecord: exhibitions spread
+        // that record into their GA events, where this does not belong.
+        isShownAt: itemJson.docs[0].isShownAt,
       };
     }
   }

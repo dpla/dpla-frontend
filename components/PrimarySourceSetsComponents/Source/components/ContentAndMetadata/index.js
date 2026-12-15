@@ -31,10 +31,13 @@ import ExternalLink from "components/svg/ExternalLink";
 import Link from "next/link";
 import { withRouter } from "next/router";
 
-const getSourceLink = (source) =>
-  source.mainEntity[0]["dct:references"].filter(
-    (ref) => ref["@type"] === "WebPage",
-  )[0]["@id"];
+// Where the partner hosts the item, from the DPLA item record. Only a web
+// address is linked: the value comes from partner metadata.
+const getPartnerLink = (dplaItem) => {
+  const shownAt = dplaItem?.isShownAt;
+  const url = Array.isArray(shownAt) ? shownAt[0] : shownAt;
+  return typeof url === "string" && /^https?:\/\//i.test(url) ? url : null;
+};
 
 const getSourceCitation = (source, type = "citation") =>
   source.mainEntity[0]["citation"]
@@ -60,7 +63,9 @@ const getViewerComponent = (fileFormat, type, pathToFile) => {
 const getDomainFromThumbnail = (thumbnailUrl) =>
   /^(?:https?:)?(\/\/[\w.]+\/)/.exec(thumbnailUrl)[1];
 
-// GA fields for a source
+// GA fields for a source. The item id falls back to the source's own, so an
+// event keeps it when the item record could not be fetched; the links to the
+// item use only a fetched record.
 const sourceEventFields = (source, setSlug, dplaItem) => ({
   itemId: dplaItem?.itemId || getItemId(source),
   title: getTitle(source),
@@ -124,6 +129,10 @@ class ContentAndMetadata extends React.Component {
       type,
       fullContentUrl,
     );
+
+    const partnerLink = getPartnerLink(dplaItem);
+    const partnerName =
+      joinIfArray(dplaItem?.partner) || getPartner(source) || "partner site";
 
     const maxDescriptionLength = 600; //characters
     const descriptionIsLong = source.text
@@ -224,13 +233,13 @@ class ContentAndMetadata extends React.Component {
                     </span>
                   </div>
                 )}
-                {source.mainEntity[0]["dct:references"] && (
+                {dplaItem?.itemId && (
                   <>
                     <div className={css.divider} />
                     <div className={css.linkWrapper}>
                       <Link
                         className={css.sourceLink}
-                        href={`/item/${getItemId(source)}`}
+                        href={`/item/${dplaItem.itemId}`}
                       >
                         <LinkIcon className={css.linkIcon} />
                         <span className={css.linkText}>
@@ -238,23 +247,25 @@ class ContentAndMetadata extends React.Component {
                         </span>
                       </Link>
                     </div>
-                    <div className={css.linkWrapper}>
-                      <a
-                        href={getSourceLink(source)}
-                        className={css.sourceLink}
-                        {...clickThroughLinkProps(
-                          buildGaEvent(
-                            GA_EVENTS.CLICK_THROUGH,
-                            sourceEventFields(source, setSlug, dplaItem),
-                          ),
-                        )}
-                      >
-                        <ExternalLink className={css.externalIcon} />
-                        <span className={css.linkText}>
-                          View in {getPartner(source)}
-                        </span>
-                      </a>
-                    </div>
+                    {partnerLink && (
+                      <div className={css.linkWrapper}>
+                        <a
+                          href={partnerLink}
+                          className={css.sourceLink}
+                          {...clickThroughLinkProps(
+                            buildGaEvent(
+                              GA_EVENTS.CLICK_THROUGH,
+                              sourceEventFields(source, setSlug, dplaItem),
+                            ),
+                          )}
+                        >
+                          <ExternalLink className={css.externalIcon} />
+                          <span className={css.linkText}>
+                            View in {partnerName}
+                          </span>
+                        </a>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
