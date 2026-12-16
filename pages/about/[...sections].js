@@ -1,6 +1,5 @@
 import React from "react";
 import { withRouter } from "next/router";
-import striptags from "striptags";
 
 import MainLayout from "components/MainLayout";
 import ContentPagesSidebar from "components/shared/ContentPagesSidebar";
@@ -20,7 +19,6 @@ import {
   getMenuItemSlug,
   getMenuItemUrl,
   isMenuChildOf,
-  decodeHTMLEntities,
 } from "lib";
 
 import contentCss from "stylesheets/content-pages.module.css";
@@ -152,12 +150,8 @@ export const getServerSideProps = async (context) => {
   if (!pageRes?.ok) return { notFound: true };
   const pageJson = await safeJson(pageRes);
   if (pageJson === null) return upstreamUnavailable(context.res, pageRes);
-  let pageDescription = "";
-  if (pageJson.excerpt && pageJson.excerpt.rendered) {
-    pageDescription = decodeHTMLEntities(
-      striptags(pageJson.excerpt.rendered.replace("[&hellip;]", "…")),
-    );
-  }
+  // Raw HTML: DPLAHead cleans and trims it
+  const pageDescription = pageJson.excerpt?.rendered ?? "";
 
   const props = washObject({
     content: {

@@ -30,7 +30,11 @@ function SubtopicItemsList(props) {
   if (temporarilyUnavailable) return <ServiceUnavailable />;
   if (!topic || !subtopic) return null;
   return (
-    <MainLayout pageTitle={subtopic.name} pageImage={subtopic.thumbnailUrl}>
+    <MainLayout
+      pageTitle={[subtopic.name, topic.name]}
+      pageDescription={subtopic.description}
+      pageImage={subtopic.thumbnailUrl}
+    >
       <BreadcrumbsAndNav
         breadcrumbs={[
           {

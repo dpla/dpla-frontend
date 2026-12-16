@@ -10,6 +10,7 @@ function MinimalLayout({
   headLinks,
   pageTitle,
   pageImage,
+  pageDescription,
   seoType,
   isPrintable,
 }) {
@@ -20,6 +21,7 @@ function MinimalLayout({
         additionalLinks={headLinks}
         pageTitle={pageTitle}
         pageImage={pageImage}
+        pageDescription={pageDescription}
         seoType={seoType}
       />
       {!isPrintable && <SkipToContent />}

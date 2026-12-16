@@ -142,12 +142,10 @@ export async function getServerSideProps(context) {
 
   const descriptionText = joinIfArray(doc.sourceResource.description, " ");
   const providerText = doc.provider?.name ? ` from ${doc.provider.name}` : "";
-  const pageDescription = descriptionText
-    ? truncateString(descriptionText, 155)
-    : truncateString(
-        `${joinIfArray(doc.sourceResource.title, ", ")}, a ${joinIfArray(doc.sourceResource.type, ", ")}${providerText}`,
-        155
-      );
+  // Full text: DPLAHead trims it at a word boundary
+  const pageDescription =
+    descriptionText ||
+    `${joinIfArray(doc.sourceResource.title, ", ")}, a ${joinIfArray(doc.sourceResource.type, ", ")}${providerText}`;
   const canonicalUrl = `${process.env.NEXT_PUBLIC_USER_BASE_URL}/item/${doc.id}`;
 
   const props = washObject({

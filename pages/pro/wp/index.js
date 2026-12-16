@@ -1,5 +1,4 @@
 import React from "react";
-import striptags from "striptags";
 
 import MainLayout from "components/MainLayout";
 import ContentPagesSidebar from "shared/ContentPagesSidebar";
@@ -13,7 +12,6 @@ import {
   flattenMenuItems,
   getMenuItemSlug,
   getMenuItemUrl,
-  decodeHTMLEntities,
   wordpressLinks,
 } from "lib";
 import { safeFetch, checkResponseForSSRSafe, wpAuthFetchOptions, wpAcfUrl, wpDraftUrl, upstreamUnavailable, isUpstreamUnavailable, safeJson } from "lib/safeFetch";
@@ -175,12 +173,8 @@ export async function getServerSideProps(context) {
     breadcrumbs.push({ title: pageItem.title });
   }
 
-  let pageDescription = "";
-  if (pageJson?.excerpt?.rendered) {
-    pageDescription = decodeHTMLEntities(
-      striptags(pageJson.excerpt.rendered.replace("[&hellip;]", "…")),
-    );
-  }
+  // Raw HTML: DPLAHead cleans and trims it
+  const pageDescription = pageJson.excerpt?.rendered ?? "";
 
   const props = washObject({
     page: {

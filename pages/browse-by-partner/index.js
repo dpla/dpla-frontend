@@ -12,11 +12,17 @@ import { washObject } from "lib/washObject";
 import { safeFetch, checkResponseForSSRSafe, upstreamUnavailable, isUpstreamUnavailable, safeJson } from "lib/safeFetch";
 import ServiceUnavailable from "components/shared/ServiceUnavailable";
 
+// A local site lists its contributing institutions; dp.la lists its hubs
+const PAGE_DESCRIPTION =
+  process.env.NEXT_PUBLIC_SITE_ENV === "local"
+    ? `Browse the institutions that contribute collections to ${LOCALS[process.env.NEXT_PUBLIC_LOCAL_ID].name}, with the number of items from each.`
+    : "Browse the partners that contribute collections from libraries, archives, and museums across the United States, with the number of items from each.";
+
 function PartnerBrowse({ partners, temporarilyUnavailable }) {
   if (temporarilyUnavailable) return <ServiceUnavailable />;
   return (
     <div>
-      <MainLayout pageTitle={TITLE}>
+      <MainLayout pageTitle={TITLE} pageDescription={PAGE_DESCRIPTION}>
         <div id="main" role="main">
           <FeatureHeader
             titleClassName={css.featureTitle}

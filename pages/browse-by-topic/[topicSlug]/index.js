@@ -29,7 +29,7 @@ function Topic(props) {
   if (temporarilyUnavailable) return <ServiceUnavailable />;
   if (!topic) return null;
   return (
-    <MainLayout pageTitle={topic.name}>
+    <MainLayout pageTitle={topic.name} pageDescription={topic.description}>
       <BreadcrumbsAndNav
         breadcrumbs={[
           {

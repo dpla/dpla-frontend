@@ -25,7 +25,8 @@ function SingleSet({ router, set, teachingGuide, currentFullUrl, temporarilyUnav
   ];
   return (
     <MainLayout
-      pageTitle={set.name.replace(/\*/g, "")}
+      pageTitle={["Teaching Guide", set.name]}
+      pageDescription={`Teaching guide for the primary source set ${set.name}, with discussion questions, classroom activities, and primary source analysis tools.`}
       pageImage={set.repImageUrl || set.thumbnailUrl}
     >
       <BreadcrumbsModule breadcrumbs={breadcrumbs} />

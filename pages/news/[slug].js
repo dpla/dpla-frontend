@@ -205,12 +205,8 @@ export async function getServerSideProps(context) {
   const authorJson = await safeJson(authorRes);
   if (authorJson === null) return upstreamUnavailable(context.res, authorRes);
 
-  let pageDescription = "";
-  if (postJson[0].excerpt && postJson[0].excerpt.rendered) {
-    pageDescription = decodeHTMLEntities(
-      striptags(postJson[0].excerpt.rendered.replace("[&hellip;]", "…")),
-    );
-  }
+  // Raw HTML: DPLAHead cleans and trims it
+  const pageDescription = postJson[0].excerpt?.rendered ?? "";
 
   const props = washObject({
     content: {

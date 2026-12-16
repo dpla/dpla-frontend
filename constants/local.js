@@ -250,7 +250,8 @@ const LOCALS = {
     favicon: "aviation-logo.png",
     logo: "aviation-logo.png",
     background: "aviation-banner.jpg",
-    description: "",
+    description:
+      "Discover documents, photographs, advertisements, objects, reports, timetables, magazines, brochures, and more about the history of commercial aviation.",
     hasAbout: true,
     hasBrowseByPartner: true,
     hasBrowseAll: true,
@@ -308,7 +309,8 @@ const LOCALS = {
     favicon: "favicon.ico",
     logo: "logo.svg",
     heroLogo: "logo-vert.svg",
-    description: "Vermont Green Mountain Digital Archive",
+    description:
+      "Explore the history and culture of our “Brave Little State”: photographs, documents, maps, recordings, and other resources related to Vermont and beyond.",
     externalLink: "https://libraries.vermont.gov/GMDA",
     locationFacet: "%22Vermont%22",
     subjectFacet: "%22Vermont%22",
@@ -337,7 +339,8 @@ const LOCALS = {
     favicon: "logo.png",
     logo: "logo.png",
     heroLogo: "logo.png",
-    description: "",
+    description:
+      "OKHUB partners collaborate with the Digital Public Library of America to increase online access to collections held by cultural organizations across Oklahoma.",
     locationFacet: "%22Oklahoma%22",
     subjectFacet: "%22Oklahoma%22",
     hasAbout: true,
@@ -422,7 +425,8 @@ const LOCALS = {
     favicon: "nwdh-logo.png",
     logo: "nwdh-logo.png",
     heroLogo: "nwdh-hero-logo.png",
-    description: "Northwest Digital Heritage",
+    description:
+      "Northwest Digital Heritage brings together unique historical collections from over 250 libraries, archives, and museums throughout Oregon, Washington, and Idaho.",
     externalLink: "https://www.northwestdigitalheritage.org/",
     locationFacet: "%22Northwest%22",
     subjectFacet: "%22Northwest%22",
@@ -440,7 +444,8 @@ const LOCALS = {
     background: "hero_image.png",
     favicon: "favicon.png",
     logo: "texas-logo.png",
-    description: "TxHub",
+    description:
+      "TxHub makes digital photos, maps, books, artifacts, oral histories and more from Texas libraries, archives, museums, and historical societies freely available.",
     locationFacet: "%22Texas%22",
     subjectFacet: "%22Texas%22",
     hasAbout: false,
@@ -468,7 +473,8 @@ const LOCALS = {
     favicon: "njde-logo.png",
     logo: "njde-logo.png",
     heroLogo: "njde-logo.png",
-    description: "NJ/DE Digital Collective",
+    description:
+      "The NJ/DE Digital Collective brings together dozens of libraries, museums, and cultural heritage organizations to make their collections discoverable worldwide.",
     locationFacet: "%22New%20Jersey%20OR%20Delaware%22",
     subjectFacet: "%22New%20Jersey%20OR%20Delaware%22",
     hasAbout: false,

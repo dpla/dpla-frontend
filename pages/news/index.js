@@ -46,7 +46,11 @@ function NewsPage({
     `${keywords ? " with keywords “" + keywords + "”" : ""}`;
 
   return (
-    <MainLayout pageTitle={pageItem.title} seoType={SEO_TYPE}>
+    <MainLayout
+      pageTitle={pageItem.title}
+      pageDescription={DESCRIPTION}
+      seoType={SEO_TYPE}
+    >
       <FeatureHeader title={TITLE} description={DESCRIPTION} />
       <div
         className={`${utils.container} ${contentCss.sidebarAndContentWrapper}`}
