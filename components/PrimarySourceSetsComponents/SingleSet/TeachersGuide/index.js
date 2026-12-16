@@ -1,9 +1,9 @@
 import React from "react";
 import Link from "next/link";
-import Markdown from "react-markdown";
+import PssMarkdown from "components/PrimarySourceSetsComponents/PssMarkdown";
+import InlineMarkdown from "components/shared/InlineMarkdown";
 import { withRouter } from "next/router";
 
-import { markdownLinks } from "lib";
 
 import contentCss from "stylesheets/content-pages.module.css";
 import css from "./TeachersGuide.module.css";
@@ -33,35 +33,19 @@ class TeachersGuide extends React.Component {
               <div className={css.content}>
                 <div className={contentCss.content}>
                   <h3>Discussion questions</h3>
-                  <Markdown
-                    components={{
-                      a(props) {
-                        return markdownLinks(props);
-                      },
-                    }}
-                  >
-                    {
-                      Array.isArray(teachingGuide.hasPart) &&
+                  <PssMarkdown>
+                    {Array.isArray(teachingGuide.hasPart) &&
                         teachingGuide.hasPart.find(
                           (item) => item.name === "Questions",
-                        )?.text
-                    }
-                  </Markdown>
+                        )?.text}
+                  </PssMarkdown>
                   <h3>Classroom activities</h3>
-                  <Markdown
-                    components={{
-                      a(props) {
-                        return markdownLinks(props);
-                      },
-                    }}
-                  >
-                    {
-                      Array.isArray(teachingGuide.hasPart) &&
+                  <PssMarkdown>
+                    {Array.isArray(teachingGuide.hasPart) &&
                         teachingGuide.hasPart.find(
                           (item) => item.name === "Activity",
-                        )?.text
-                    }
-                  </Markdown>
+                        )?.text}
+                  </PssMarkdown>
                 </div>
                 <div className={css.aboutThis}>
                   <h3 className={css.aboutThisHeader}>About This Guide</h3>
@@ -74,12 +58,9 @@ class TeachersGuide extends React.Component {
                       }}
                       className={utils.link}
                     >
-                      <Markdown
-                        allowedElements={["emphasis", "text"]}
-                        unwrapDisallowed
-                      >
+                      <InlineMarkdown>
                         {setName}
-                      </Markdown>
+                      </InlineMarkdown>
                     </Link>
                     , in the classroom. It offers discussion questions,
                     classroom activities, and primary source analysis tools. It
@@ -96,12 +77,9 @@ class TeachersGuide extends React.Component {
                 <h3 className={css.sidebarHeader}>Created By</h3>
                 {Array.isArray(teachingGuide.author) && teachingGuide.author.map((author) => (
                   <span key={author.name} className={css.sidebarSection}>
-                    <Markdown
-                      allowedElements={["emphasis", "text"]}
-                      unwrapDisallowed
-                    >
+                    <InlineMarkdown>
                       {author.name + ", " + author.affiliation.name}
-                    </Markdown>
+                    </InlineMarkdown>
                   </span>
                 ))}
                 {isPrintable !== true && (

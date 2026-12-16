@@ -36,7 +36,7 @@ function SingleSet({ set, temporarilyUnavailable }) {
     >
       <BreadcrumbsModule breadcrumbs={breadcrumbs} />
       <BreadcrumbJsonLd breadcrumbs={breadcrumbs} />
-      <SourceSetInfo set={set} openDescription={false} />
+      <SourceSetInfo set={set} />
       <ResourcesTabs currentTab="sourceSet" set={set}>
         <SourceSetSources
           sources={set.hasPart.filter(

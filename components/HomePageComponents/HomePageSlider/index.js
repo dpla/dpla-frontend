@@ -1,7 +1,7 @@
 import React from "react";
 import Slider from "react-slick";
 import Link from "next/link";
-import Markdown from "react-markdown";
+import InlineMarkdown from "components/shared/InlineMarkdown";
 
 import { NextArrow, PrevArrow } from "components/shared/CarouselNavArrows";
 
@@ -74,12 +74,7 @@ function HomePageSlider({
                     />
                   </div>
                   <div className={css.itemText}>
-                    <Markdown
-                      allowedElements={["emphasis", "text"]}
-                      unwrapDisallowed
-                    >
-                      {name}
-                    </Markdown>
+                    <InlineMarkdown>{name}</InlineMarkdown>
                   </div>
                 </Link>
               </div>

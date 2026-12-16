@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
-import Markdown from "react-markdown";
+import InlineMarkdown from "components/shared/InlineMarkdown";
 
 import { extractSourceSetSlug } from "lib";
 
@@ -40,12 +40,7 @@ function SetsList({ sets }) {
                   className={`${css.title} ${utils.hoverUnderline}`}
                   title={set.name}
                 >
-                  <Markdown
-                    allowedElements={["emphasis", "text"]}
-                    unwrapDisallowed
-                  >
-                    {set.name}
-                  </Markdown>
+                  <InlineMarkdown>{set.name}</InlineMarkdown>
                 </Link>
                 <ul className={css.timePeriod}>
                   {set.about

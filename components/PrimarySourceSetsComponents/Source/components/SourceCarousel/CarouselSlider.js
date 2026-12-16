@@ -2,7 +2,7 @@ import React from "react";
 import Slider from "react-slick";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import Markdown from "react-markdown";
+import InlineMarkdown from "components/shared/InlineMarkdown";
 
 import { PrevArrow, NextArrow } from "components/shared/CarouselNavArrows";
 
@@ -31,12 +31,9 @@ function CarouselSlider({ currentSourceIdx, sources }) {
             <img alt="" src={thumbnailUrl} className={css.itemImg} />
           </div>
           <span className={css.itemText}>
-            <Markdown
-              allowedElements={["emphasis", "text"]}
-              unwrapDisallowed
-            >
+            <InlineMarkdown>
               {name}
-            </Markdown>
+            </InlineMarkdown>
           </span>
         </Link>
       </div>

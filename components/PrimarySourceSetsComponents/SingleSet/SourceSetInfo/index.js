@@ -1,10 +1,11 @@
 import React from "react";
-import Markdown from "react-markdown";
+import ExpandableText from "components/PrimarySourceSetsComponents/ExpandableText";
+import PssMarkdown from "components/PrimarySourceSetsComponents/PssMarkdown";
+import InlineMarkdown from "components/shared/InlineMarkdown";
 
 import CiteButton from "components/shared/CiteButton";
 
 import { GOOGLE_CLASSROOMS_SHARE_URL } from "constants/site";
-import { markdownLinks } from "lib";
 
 import css from "./SourceSetInfo.module.css";
 import utils from "stylesheets/utils.module.css";
@@ -24,20 +25,10 @@ const extractSubjects = (tags) =>
   tags.filter((tag) => !tag.sameAs).map((tag) => tag.name);
 
 class SourceSetInfo extends React.Component {
-  state = { isOpen: true, href: "" }; // show it if js is disabled
+  state = { href: "" };
 
   componentDidMount() {
-    this.setState({ isOpen: false, href: window.location.href });
-  }
-
-  componentDidUpdate(prevProps, prevState, snapshot) {
-    if (this.props.openDescription !== prevProps.openDescription) {
-      this.setState({ isOpen: prevProps.openDescription || false });
-    }
-  }
-
-  showMoreDescription() {
-    this.setState({ isOpen: true });
+    this.setState({ href: window.location.href });
   }
 
   render() {
@@ -63,45 +54,21 @@ class SourceSetInfo extends React.Component {
                 />
                 <div className={css.bannerTextWrapper}>
                   <h1 className={css.bannerTitle}>
-                    <Markdown
-                      allowedElements={["emphasis", "text"]}
-                      unwrapDisallowed
-                    >
+                    <InlineMarkdown>
                       {set.name}
-                    </Markdown>
+                    </InlineMarkdown>
                   </h1>
                 </div>
               </div>
-              <div
-                id="dpla-description"
-                className={`${css.description} ${css.description} ${
-                  this.state.isOpen ? css.open : ""
-                }`}
+              <ExpandableText
+                className={css.description}
+                collapsedClassName={css.collapsed}
+                moreLabel="Show full overview"
               >
-                <Markdown
-                  components={{
-                    a(props) {
-                      return markdownLinks(props);
-                    },
-                  }}
-                >
+                <PssMarkdown>
                   {Array.isArray(set.hasPart) && set.hasPart.find((item) => item.name === "Overview")?.text}
-                </Markdown>
-              </div>
-              <div
-                id="dpla-showmore"
-                aria-hidden="true"
-                className={`${css.showMore} ${css.link} ${
-                  this.state.isOpen ? css.open : ""
-                }`}
-              >
-                <span
-                  className={`${utils.link} ${css.link}`}
-                  onClick={() => this.showMoreDescription()}
-                >
-                  Show full overview
-                </span>
-              </div>
+                </PssMarkdown>
+              </ExpandableText>
             </div>
             <div
               className={`${css.removeScroll} ${utils.colXs12} ${utils.colMd4}`}
@@ -113,12 +80,9 @@ class SourceSetInfo extends React.Component {
                     <ul>
                       {Array.isArray(set.author) && set.author.map((author) => (
                         <li key={author.name}>
-                          <Markdown
-                            allowedElements={["emphasis", "text"]}
-                            unwrapDisallowed
-                          >
+                          <InlineMarkdown>
                             {author.name + ", " + author.affiliation.name}
-                          </Markdown>
+                          </InlineMarkdown>
                         </li>
                       ))}
                     </ul>
@@ -137,12 +101,9 @@ class SourceSetInfo extends React.Component {
                             }}
                             className={`${utils.link} ${css.link}`}
                           >
-                            <Markdown
-                              allowedElements={["emphasis", "text"]}
-                              unwrapDisallowed
-                            >
+                            <InlineMarkdown>
                               {period}
-                            </Markdown>
+                            </InlineMarkdown>
                           </Link>
                         </li>
                       ))}
@@ -162,12 +123,9 @@ class SourceSetInfo extends React.Component {
                             }}
                             className={`${utils.link} ${css.link}`}
                           >
-                            <Markdown
-                              allowedElements={["emphasis", "text"]}
-                              unwrapDisallowed
-                            >
+                            <InlineMarkdown>
                               {subject}
-                            </Markdown>
+                            </InlineMarkdown>
                           </Link>
                         </li>
                       ))}

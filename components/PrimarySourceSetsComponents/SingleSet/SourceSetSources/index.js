@@ -1,6 +1,6 @@
 import React from "react";
 import { useRouter } from "next/router";
-import Markdown from "react-markdown";
+import InlineMarkdown from "components/shared/InlineMarkdown";
 
 import Link from "next/link";
 
@@ -27,12 +27,9 @@ function SourceSetSources({ sources }) {
               <img alt="" src={thumbnailUrl} className={css.image} />
             </div>
             <span className={css.title}>
-              <Markdown
-                allowedElements={["emphasis", "text"]}
-                unwrapDisallowed
-              >
+              <InlineMarkdown>
                 {name}
-              </Markdown>
+              </InlineMarkdown>
             </span>
           </Link>
         </li>

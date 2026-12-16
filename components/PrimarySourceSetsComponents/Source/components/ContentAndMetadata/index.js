@@ -1,5 +1,7 @@
 import React from "react";
-import Markdown from "react-markdown";
+import ExpandableText from "components/PrimarySourceSetsComponents/ExpandableText";
+import PssMarkdown from "components/PrimarySourceSetsComponents/PssMarkdown";
+import InlineMarkdown from "components/shared/InlineMarkdown";
 
 import {
   ZoomableImageViewer,
@@ -18,7 +20,6 @@ import {
   getPartner,
   getTitle,
   getContributor,
-  markdownLinks,
 } from "lib";
 
 import * as gtag from "lib/gtag";
@@ -76,22 +77,12 @@ const sourceEventFields = (source, setSlug, dplaItem) => ({
 });
 
 class ContentAndMetadata extends React.Component {
-  state = { isOpen: true }; // show it if js is disabled
-
   componentDidMount() {
-    this.setState({ isOpen: false });
     this.trackSourceView();
   }
 
-  componentDidUpdate(prevProps, prevState, snapshot) {
+  componentDidUpdate() {
     this.trackSourceView();
-    if (prevProps.openDescription !== this.props.openDescription) {
-      this.setState({ isOpen: prevProps.openDescription || false });
-    }
-  }
-
-  showMoreDescription() {
-    this.setState({ isOpen: true });
   }
 
   trackSourceView() {
@@ -143,9 +134,7 @@ class ContentAndMetadata extends React.Component {
       <div className={css.wrapper}>
         <div className={`${css.contentAndMetadata} ${utils.container}`}>
           <h1 className={css.contentHeader}>
-            <Markdown allowedElements={["emphasis", "text"]} unwrapDisallowed>
-              {source.name}
-            </Markdown>
+            <InlineMarkdown>{source.name}</InlineMarkdown>
           </h1>
           <div className={css.flexWrapper}>
             <div className={css.contentWrapper}>
@@ -154,36 +143,22 @@ class ContentAndMetadata extends React.Component {
               >
                 {viewerComponent}
               </div>
-              {source.text && (
-                <div
-                  id="dpla-description"
-                  className={`${css.description} ${descriptionIsLong ? css.longDescription : ""} ${this.state.isOpen ? css.open : ""}`}
-                >
-                  <Markdown
-                    components={{
-                      a(props) {
-                        return markdownLinks(props);
-                      },
-                    }}
+              {source.text &&
+                (descriptionIsLong ? (
+                  // keyed so a new source starts collapsed
+                  <ExpandableText
+                    key={source["@id"]}
+                    className={`${css.description} ${css.longDescription}`}
+                    collapsedClassName={css.collapsed}
+                    moreLabel="Show full description"
                   >
-                    {source.text.replace(/<br\/?>/g, "\n\n")}
-                  </Markdown>
-                </div>
-              )}
-              {descriptionIsLong && (
-                <div
-                  id="dpla-showmore"
-                  aria-hidden="true"
-                  className={`${css.showMore} ${this.state.isOpen ? css.open : ""}`}
-                >
-                  <span
-                    className={css.link}
-                    onClick={() => this.showMoreDescription()}
-                  >
-                    Show full description
-                  </span>
-                </div>
-              )}
+                    <PssMarkdown>{source.text}</PssMarkdown>
+                  </ExpandableText>
+                ) : (
+                  <div className={css.description}>
+                    <PssMarkdown>{source.text}</PssMarkdown>
+                  </div>
+                ))}
             </div>
             <div className={css.metadata}>
               <div className={css.sourceInfo}>
@@ -203,35 +178,17 @@ class ContentAndMetadata extends React.Component {
                 </div>
                 {getSourceCitation(source, "credits") && (
                   <span className={css.courtesyOf}>
-                    <Markdown
-                      allowedElements={["emphasis", "text"]}
-                      unwrapDisallowed
-                    >
+                    <InlineMarkdown>
                       {joinIfArray(getSourceCitation(source, "credits"))}
-                    </Markdown>
+                    </InlineMarkdown>
                   </span>
                 )}
                 {source.mainEntity[0]["dct:provenance"] && (
                   <span className={css.courtesyOf}>
-                    <Markdown
-                      allowedElements={["emphasis", "text"]}
-                      unwrapDisallowed
-                    >
+                    <InlineMarkdown>
                       {source.mainEntity[0]["dct:provenance"].name}
-                    </Markdown>
+                    </InlineMarkdown>
                   </span>
-                )}
-                {source.copyright && (
-                  <div className={css.copyrightInfo}>
-                    <span className={css.copyrightText}>
-                      <Markdown
-                        allowedElements={["emphasis", "text"]}
-                        unwrapDisallowed
-                      >
-                        {source.copyright}
-                      </Markdown>
-                    </span>
-                  </div>
                 )}
                 {dplaItem?.itemId && (
                   <>

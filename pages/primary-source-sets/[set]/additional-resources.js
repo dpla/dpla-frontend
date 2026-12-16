@@ -1,6 +1,6 @@
 import React from "react";
 import {withRouter} from "next/router";
-import Markdown from "react-markdown";
+import PssMarkdown from "components/PrimarySourceSetsComponents/PssMarkdown";
 
 import MainLayout from "components/MainLayout";
 import PSSFooter from "components/PrimarySourceSetsComponents/PSSFooter";
@@ -10,7 +10,7 @@ import ResourcesTabs from "components/PrimarySourceSetsComponents/SingleSet/Reso
 
 import BreadcrumbJsonLd from "components/shared/BreadcrumbJsonLd";
 
-import {removeQueryParams, markdownLinks} from "lib";
+import {removeQueryParams} from "lib";
 
 import utils from "stylesheets/utils.module.css";
 import contentCss from "stylesheets/content-pages.module.css";
@@ -43,15 +43,9 @@ function SingleSet({ router, set, currentFullUrl, temporarilyUnavailable }) {
             aria-labelledby="tab-additionalresources"
           >
             <div className={`${contentCss.content} ${utils.container}`}>
-              <Markdown
-                components={{
-                  a(reference) {
-                    return markdownLinks(reference);
-                  },
-                }}
-              >
+              <PssMarkdown>
                 {set.hasPart.find((item) => item.name === "Resources").text}
-              </Markdown>
+              </PssMarkdown>
             </div>
           </div>
         </div>

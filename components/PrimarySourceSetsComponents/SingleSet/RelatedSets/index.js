@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import Slider from "react-slick";
-import Markdown from "react-markdown";
+import InlineMarkdown from "components/shared/InlineMarkdown";
 
 import { NextArrow, PrevArrow } from "components/shared/CarouselNavArrows";
 
@@ -24,12 +24,9 @@ function RelatedSets({ sets }) {
           className={css.setImage}
         />
         <span className={css.title}>
-          <Markdown
-            allowedElements={["emphasis", "text"]}
-            unwrapDisallowed
-          >
+          <InlineMarkdown>
             {set.name}
-          </Markdown>
+          </InlineMarkdown>
         </span>
       </Link>
     </div>
