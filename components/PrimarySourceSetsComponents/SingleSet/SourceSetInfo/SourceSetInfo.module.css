@@ -36,7 +36,7 @@
   padding: 0 0 2rem 0;
 
   @media (min-width: 40em) {
-    padding: 1.5rem 1rem 3rem;
+    padding: 1.5rem 1rem 1.5rem;
   }
 
   @media (min-width: 72em) {
@@ -137,50 +137,14 @@
   }
 }
 
-.showMore {
-  cursor: pointer;
-  display: block;
-  padding: 0.25rem 0;
-  border-top: 0.075rem solid gray;
-
-  &.open {
-    display: none;
-  }
-
-  @media (max-width: 52em) {
-    padding: 0.25rem 1rem 1rem;
-    font-size: 0.9rem;
-  }
-
-  @media print {
-    display: none;
-  }
-}
-
 .description {
   font-size: 0.875rem;
   padding: 0 1rem;
   margin-bottom: 1rem;
-  max-height: 5.5rem;
-  overflow: hidden;
   font-family: var(--serifFont), serif;
 
   @media print {
-    overflow: inherit;
-    max-height: none;
     padding-bottom: 1rem;
-  }
-
-  &.open {
-    max-height: none;
-  }
-
-  @media (max-width: 52em) {
-    margin-bottom: 0;
-
-    &.open {
-      margin-bottom: 1rem;
-    }
   }
 
   @media (min-width: 40em) {
@@ -196,6 +160,27 @@
   & p {
     line-height: 1.5;
     margin-bottom: 1rem;
+  }
+}
+
+/* Whole lines only (p line-height is 1.5), so none is cut in half */
+.collapsed {
+  max-height: calc(4 * 1.5em);
+  overflow: hidden;
+
+  /* On phones the toggle sits right under the cut text */
+  @media (max-width: 40em) {
+    margin-bottom: 0;
+  }
+
+  /* Beside the sidebar: fill more of the column next to it */
+  @media (min-width: 52em) {
+    max-height: calc(6 * 1.5em);
+  }
+
+  @media print {
+    overflow: inherit;
+    max-height: none;
   }
 }
 

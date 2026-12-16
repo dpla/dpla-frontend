@@ -1,5 +1,5 @@
 import React from "react";
-import Markdown from "react-markdown";
+import InlineMarkdown from "components/shared/InlineMarkdown";
 
 import MinimalLayout from "components/MainLayout/components/MinimalLayout";
 import PSSFooter from "components/PrimarySourceSetsComponents/PSSFooter";
@@ -24,9 +24,9 @@ class Printable extends React.Component {
       <MinimalLayout route={this.props.router} isPrintable={true}>
         <div className={utils.container}>
           <h1 className={utils.printableH1}>
-            <Markdown allowedElements={["emphasis", "text"]} unwrapDisallowed>
+            <InlineMarkdown>
               {set.name}
-            </Markdown>
+            </InlineMarkdown>
           </h1>
         </div>
         <TeachersGuide

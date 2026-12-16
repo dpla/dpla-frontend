@@ -1,0 +1,23 @@
+.toggle {
+  display: block;
+  width: 100%;
+  padding: 0.25rem 0;
+  border-top: 0.075rem solid gray;
+  font: inherit;
+  font-size: 1rem;
+  text-align: left;
+  color: var(--linkColor);
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 52em) {
+    padding: 0.25rem 1rem 1rem;
+    font-size: 0.9rem;
+  }
+
+  @media print {
+    display: none;
+  }
+}

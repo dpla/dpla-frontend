@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import Markdown from "react-markdown";
+import InlineMarkdown from "components/shared/InlineMarkdown";
 
 import css from "./Breadcrumbs.module.css";
 
@@ -14,12 +14,9 @@ function Breadcrumbs({ breadcrumbs }) {
             <div className={css.breadcrumbLinkWrapper} key={breadcrumb.title}>
               <Link href={breadcrumb.url} title={breadcrumb.title}>
                 <span className={css.breadcrumbLink}>
-                  <Markdown
-                    allowedElements={["emphasis", "text"]}
-                    unwrapDisallowed
-                  >
+                  <InlineMarkdown>
                     {breadcrumb.title}
-                  </Markdown>
+                  </InlineMarkdown>
                 </span>
               </Link>
             </div>
@@ -27,12 +24,9 @@ function Breadcrumbs({ breadcrumbs }) {
         } else {
           return (
             <span className={css.activeBreadcrumb} key={breadcrumb.title}>
-              <Markdown
-                allowedElements={["emphasis", "text"]}
-                unwrapDisallowed
-              >
+              <InlineMarkdown>
                 {breadcrumb.title}
-              </Markdown>
+              </InlineMarkdown>
             </span>
           );
         }

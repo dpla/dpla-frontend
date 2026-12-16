@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import Slider from "react-slick";
-import Markdown from "react-markdown";
+import InlineMarkdown from "components/shared/InlineMarkdown";
 
 import { NextArrow, PrevArrow } from "components/shared/CarouselNavArrows";
 
@@ -67,12 +67,7 @@ function Suggestions({ suggestions }) {
                     <div className={css.typeAndTitle}>
                       <p className={css.resourceType}>{suggestion.type}</p>
                       <div className={css.suggestionTitle}>
-                        <Markdown
-                          allowedElements={["emphasis", "text"]}
-                          unwrapDisallowed
-                        >
-                          {suggestion.title}
-                        </Markdown>
+                        <InlineMarkdown>{suggestion.title}</InlineMarkdown>
                       </div>
                     </div>
                   </div>

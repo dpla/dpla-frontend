@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import Markdown from "react-markdown";
+import InlineMarkdown from "components/shared/InlineMarkdown";
 
 import CarouselSlider from "./CarouselSlider";
 import ChevronThickOrange from "components/svg/ChevronThickOrange";
@@ -30,9 +30,7 @@ function SourceCarousel({ sources, set, currentSourceIdx }) {
               }}
               className={`${utils.link} ${css.linkToSourceSet}`}
             >
-              <Markdown allowedElements={["emphasis", "text"]} unwrapDisallowed>
-                {set.name}
-              </Markdown>
+              <InlineMarkdown>{set.name}</InlineMarkdown>
             </Link>
           </h2>
           <div className={css.prevAndNextButtons}>
