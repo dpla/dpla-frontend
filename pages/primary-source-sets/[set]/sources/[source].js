@@ -55,7 +55,7 @@ function Source({
   return (
     <MainLayout
       pageTitle={source.name}
-      pageDescription={`From the primary source set ${set.name}: ${source.name}`}
+      pageDescription={`${source.name} – from the primary source set ${set.name}`}
       pageImage={source.thumbnailUrl}
       headLinks={headLinks.length ? headLinks : undefined}
     >

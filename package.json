@@ -25,6 +25,7 @@
     "@sentry/profiling-node": "^10.78.0",
     "@types/mailchimp__mailchimp_marketing": "^3.0.22",
     "dayjs": "^1.11.23",
+    "decode-named-character-reference": "^1.0.0",
     "dotenv": "^17.4.2",
     "express": "^5.3.0",
     "localforage": "^1.10.0",

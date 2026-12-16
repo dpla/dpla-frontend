@@ -6,9 +6,11 @@ import { toPlainText, truncateAtWord } from "lib/plainText";
 
 import { LOCALS } from "constants/local";
 
-// What search results show before cutting: about 60 characters of title
-// (before "| DPLA") and 160 of description
-const TITLE_LENGTH = 65;
+// Caps any one part of a title (a long search query or item title). Parts run
+// most specific first, so when search results cut the whole title at about 60
+// characters, only the trailing context is lost. 160 is what results show of
+// a description.
+const TITLE_PART_LENGTH = 65;
 const DESCRIPTION_LENGTH = 160;
 
 const DEFAULT_DESCRIPTIONS = {
@@ -58,15 +60,13 @@ class DPLAHead extends React.Component {
     } = this.props;
     // Titles and descriptions arrive as Markdown, WordPress HTML or plain
     // text; tags and readers want one plain line. A title may be a list of
-    // parts, most specific first, so a cut drops the trailing context.
-    const title = truncateAtWord(
-      [pageTitle]
-        .flat()
-        .map(toPlainText)
-        .filter(Boolean)
-        .join(" – "),
-      TITLE_LENGTH,
-    );
+    // parts, most specific first; each is cut on its own, so the tag always
+    // carries its context (section, exhibition, set).
+    const title = [pageTitle]
+      .flat()
+      .map((part) => truncateAtWord(toPlainText(part), TITLE_PART_LENGTH))
+      .filter(Boolean)
+      .join(" – ");
     const description = truncateAtWord(
       toPlainText(pageDescription) || defaultDescription,
       DESCRIPTION_LENGTH,
