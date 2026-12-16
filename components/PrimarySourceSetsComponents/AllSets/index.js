@@ -6,11 +6,11 @@ import SetsList from "./components/SetsList";
 
 import {TITLE, DESCRIPTION} from "constants/primarySourceSets.js";
 
-function AllSets({sets}) {
+function AllSets({sets, menus, author}) {
     return (
         <div>
             <FeatureHeader title={TITLE} description={DESCRIPTION}/>
-            <FiltersBar/>
+            <FiltersBar menus={menus} author={author}/>
             <SetsList sets={sets}/>
         </div>
     );

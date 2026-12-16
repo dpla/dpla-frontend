@@ -2,6 +2,8 @@ import React from "react";
 import Link from "next/link";
 import PssMarkdown from "components/PrimarySourceSetsComponents/PssMarkdown";
 import InlineMarkdown from "components/shared/InlineMarkdown";
+import AuthorCredit from "components/PrimarySourceSetsComponents/AuthorCredit";
+import { authorsOf } from "lib/pssTerms";
 import { withRouter } from "next/router";
 
 
@@ -75,11 +77,9 @@ class TeachersGuide extends React.Component {
             <div className={`${utils.colXs12} ${utils.colMd4} ${css.sidebar}`}>
               <div className={`${css.teacherTools} ${css.sidebarSection}`}>
                 <h3 className={css.sidebarHeader}>Created By</h3>
-                {Array.isArray(teachingGuide.author) && teachingGuide.author.map((author) => (
+                {authorsOf(teachingGuide).map((author) => (
                   <span key={author.name} className={css.sidebarSection}>
-                    <InlineMarkdown>
-                      {author.name + ", " + author.affiliation.name}
-                    </InlineMarkdown>
+                    <AuthorCredit author={author} />
                   </span>
                 ))}
                 {isPrintable !== true && (

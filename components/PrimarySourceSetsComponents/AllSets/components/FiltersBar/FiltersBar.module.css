@@ -38,6 +38,21 @@
   margin-bottom: 0.25rem;
 }
 
+/* "Sets by …": the author filter has no menu, so it is named here */
+.author {
+  font-size: 0.875rem;
+  margin: 0.5rem 0 0.5rem 0.375rem;
+  order: 1;
+
+  & p {
+    display: inline;
+  }
+
+  @media (min-width: 52em) {
+    font-size: 1rem;
+  }
+}
+
 .clearAll {
   align-items: flex-end;
   display: flex;

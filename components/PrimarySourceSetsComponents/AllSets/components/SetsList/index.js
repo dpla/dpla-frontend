@@ -8,10 +8,7 @@ import { extractSourceSetSlug } from "lib";
 
 import css from "./SetsList.module.css";
 import utils from "stylesheets/utils.module.css";
-import {
-  mapSubjectNameToSlug,
-  mapTimePeriodNameToSlug,
-} from "constants/primarySourceSets";
+import { SUBJECT, TIME_PERIOD, termsOf, termQuery } from "lib/pssTerms";
 
 function SetsList({ sets }) {
   const router = useRouter();
@@ -43,53 +40,38 @@ function SetsList({ sets }) {
                   <InlineMarkdown>{set.name}</InlineMarkdown>
                 </Link>
                 <ul className={css.timePeriod}>
-                  {set.about
-                    .filter(
-                      ({ disambiguatingDescription }) =>
-                        disambiguatingDescription === "Time Period",
-                    )
-                    .map((tag, i, tags) => (
-                      <li className={css.tag} key={`${tag}—${i}`}>
-                        <Link
-                          href={{
-                            pathname: "/primary-source-sets",
-                            query: Object.assign({}, router.query, {
-                              timePeriod: mapTimePeriodNameToSlug(tag.name),
-                            }),
-                          }}
-                          className="hover-underline"
-                          title={tag.name}
-                        >
-                          {tag.name}
-                        </Link>
-                        {i < tags.length - 1 && <span>, </span>}
-                      </li>
-                    ))}
+                  {termsOf(set, TIME_PERIOD).map((tag, i, tags) => (
+                    <li className={css.tag} key={`${tag}—${i}`}>
+                      <Link
+                        href={{
+                          pathname: "/primary-source-sets",
+                          query: { ...router.query, ...termQuery(tag) },
+                        }}
+                        className="hover-underline"
+                        title={tag.name}
+                      >
+                        {tag.name}
+                      </Link>
+                      {i < tags.length - 1 && <span>, </span>}
+                    </li>
+                  ))}
                 </ul>
                 <ul className={css.tags}>
-                  {set.about
-                    .filter(
-                      ({ disambiguatingDescription }) =>
-                        disambiguatingDescription === "Subject",
-                    )
-                    .map((tag, i, tags) => (
-                      <li key={tag.name} className={css.tag}>
-                        <Link
-                          href={{
-                            pathname: "/primary-source-sets",
-                            query: {
-                              ...router.query,
-                              subject: mapSubjectNameToSlug(tag.name),
-                            },
-                          }}
-                          className="hover-underline"
-                          title={tag.name}
-                        >
-                          {tag.name.replace("&amp;", "&")}
-                        </Link>
-                        {i < tags.length - 1 && <span>, </span>}
-                      </li>
-                    ))}
+                  {termsOf(set, SUBJECT).map((tag, i, tags) => (
+                    <li key={tag.name} className={css.tag}>
+                      <Link
+                        href={{
+                          pathname: "/primary-source-sets",
+                          query: { ...router.query, ...termQuery(tag) },
+                        }}
+                        className="hover-underline"
+                        title={tag.name}
+                      >
+                        {tag.name}
+                      </Link>
+                      {i < tags.length - 1 && <span>, </span>}
+                    </li>
+                  ))}
                 </ul>
               </div>
             </div>

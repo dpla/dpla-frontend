@@ -9,20 +9,11 @@ import { GOOGLE_CLASSROOMS_SHARE_URL } from "constants/site";
 
 import css from "./SourceSetInfo.module.css";
 import utils from "stylesheets/utils.module.css";
-import {
-  mapSubjectNameToSlug,
-  mapTimePeriodNameToSlug,
-} from "constants/primarySourceSets";
+import { SUBJECT, TIME_PERIOD, authorsOf, termsOf, termQuery } from "lib/pssTerms";
+import AuthorCredit from "components/PrimarySourceSetsComponents/AuthorCredit";
 import Link from "next/link";
 
 import GoogleClassroom from "components/svg/GoogleClassroom";
-
-// Only the time period has a sameAs field
-const extractTimePeriod = (tags) =>
-  tags.filter((tag) => tag.sameAs).map((tag) => tag.name);
-
-const extractSubjects = (tags) =>
-  tags.filter((tag) => !tag.sameAs).map((tag) => tag.name);
 
 class SourceSetInfo extends React.Component {
   state = { href: "" };
@@ -78,11 +69,9 @@ class SourceSetInfo extends React.Component {
                   <div className={css.metadatum}>
                     <h2 className={css.metadataHeader}>Created By</h2>
                     <ul>
-                      {Array.isArray(set.author) && set.author.map((author) => (
+                      {authorsOf(set).map((author) => (
                         <li key={author.name}>
-                          <InlineMarkdown>
-                            {author.name + ", " + author.affiliation.name}
-                          </InlineMarkdown>
+                          <AuthorCredit author={author} />
                         </li>
                       ))}
                     </ul>
@@ -90,19 +79,17 @@ class SourceSetInfo extends React.Component {
                   <div className={css.metadatum}>
                     <h2 className={css.metadataHeader}>Time Period</h2>
                     <ul>
-                      {Array.isArray(set.about) && extractTimePeriod(set.about).map((period) => (
-                        <li key={period}>
+                      {termsOf(set, TIME_PERIOD).map((period) => (
+                        <li key={period.name}>
                           <Link
                             href={{
                               pathname: "/primary-source-sets",
-                              query: {
-                                timePeriod: mapTimePeriodNameToSlug(period),
-                              },
+                              query: termQuery(period),
                             }}
                             className={`${utils.link} ${css.link}`}
                           >
                             <InlineMarkdown>
-                              {period}
+                              {period.name}
                             </InlineMarkdown>
                           </Link>
                         </li>
@@ -112,19 +99,17 @@ class SourceSetInfo extends React.Component {
                   <div className={css.metadatum}>
                     <h2 className={css.metadataHeader}>Subjects</h2>
                     <ul>
-                      {Array.isArray(set.about) && extractSubjects(set.about).map((subject) => (
-                        <li key={subject}>
+                      {termsOf(set, SUBJECT).map((subject) => (
+                        <li key={subject.name}>
                           <Link
                             href={{
                               pathname: "/primary-source-sets",
-                              query: {
-                                subject: mapSubjectNameToSlug(subject),
-                              },
+                              query: termQuery(subject),
                             }}
                             className={`${utils.link} ${css.link}`}
                           >
                             <InlineMarkdown>
-                              {subject}
+                              {subject.name}
                             </InlineMarkdown>
                           </Link>
                         </li>

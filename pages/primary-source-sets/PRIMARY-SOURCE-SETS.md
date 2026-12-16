@@ -106,6 +106,7 @@ isRelatedTo     Set[]     Related sets (same structure, partial — slug and ima
 @type           "Person"
 name            string          Educator name
 affiliation     Organization    { "@type": "Organization", "name": "Institution name" }
+identifier      string          The author's id in pss-json's vocabularies/authors.json (e.g. "franky-abbott"); names link to /primary-source-sets?author=<identifier>
 ```
 
 ### Tag (about array)
@@ -114,7 +115,12 @@ affiliation     Organization    { "@type": "Organization", "name": "Institution 
 name                        string   Tag label (e.g. "US History", "Civil War and Reconstruction (1850-1877)")
 disambiguatingDescription   string   "Subject" or "Time Period"
 sameAs                      URL      Canonical URL (present on Time Period tags only)
+identifier                  string   The term's id in pss-json's vocabularies, which is also its filter slug (e.g. "us-history")
 ```
+
+Sets published before the vocabularies have no `identifier`. Tags then link by matching the name
+to the menu lists in `constants/primarySourceSets.js`, and authors are shown without a link.
+`lib/pssTerms.js` holds both rules.
 
 ### Part (hasPart array)
 
@@ -169,10 +175,10 @@ citation                Citation[]
 ### Landing Page (`/primary-source-sets`)
 
 - Grid of all 142 set cards, each showing thumbnail, title, time period, and subject tags
-- **Subject filter** dropdown (14 options) and **Time Period filter** dropdown (10 options)
-- Filters update the URL query string and re-fetch from the API with `&filter=about.name:{value}` parameters
+- **Subject filter** and **Time Period filter** dropdowns, listing the terms the published sets use: in the order of `constants/primarySourceSets.js`, with terms it doesn't know at the end
+- **Author filter**: `?author=<identifier>`, reached from an author's name on a set page or teaching guide; shown as "Sets by …" above the grid
+- Filters update the URL query string (`subject`, `timePeriod`, `author`). The page reads the full set list from `/v2/pss/sets` and filters it on the server (`lib/pssTerms.js`); the API can't filter by author. A value no menu has, or an author no set credits, is ignored
 - Tags on individual set cards are clickable and apply that filter
-- Data: full set list fetched from `/v2/pss/sets`
 
 ### Set Page (`/primary-source-sets/[set]`)
 
@@ -389,7 +395,7 @@ Each source file controls:
 3. Index the new set into Elasticsearch
 4. The new set will appear on the landing page automatically (all sets are fetched on every request)
 
-If the set's subject or time period tags don't match any existing filter options, also add them to `constants/primarySourceSets.js` in this repo (see below).
+A new subject or time period, added to pss-json's vocabularies, appears in the filter menus once a published set uses it. Add it to `constants/primarySourceSets.js` only to give it a place in the menu order.
 
 ---
 
@@ -411,7 +417,7 @@ https://api.dp.la/v2/pss/sets?api_key={YOUR_KEY}
 ### What requires a change in *this* repo (dpla-frontend)
 
 The frontend code only needs to change if you want to:
-- Add a new **Subject** or **Time Period** filter option — update `constants/primarySourceSets.js`
+- Change where a **Subject** or **Time Period** sits in the filter menus — update the order in `constants/primarySourceSets.js` (new terms appear without it)
 - Change the static **Tips for Students** sidebar text — edit `Source/components/ContentAndMetadata/index.js`
 - Change the static **"About This Guide"** sidebar text or external tool links — edit `SingleSet/TeachersGuide/index.js`
 - Change **page layout, styling, or navigation behavior**
@@ -446,6 +452,8 @@ The frontend code only needs to change if you want to:
 | `components/PrimarySourceSetsComponents/Source/components/ContentAndMetadata/` | Source media viewer + metadata sidebar |
 | `components/PrimarySourceSetsComponents/Source/components/SourceCarousel/` | Source thumbnail carousel + prev/next nav |
 | `components/PrimarySourceSetsComponents/PSSFooter/` | Footer with NHD link |
-| `constants/primarySourceSets.js` | Subject and time period filter options and slug mappings |
+| `constants/primarySourceSets.js` | Subject and time period menu order and slugs (also used to link tags of sets without identifiers) |
+| `lib/pssTerms.js` | Term slugs, filter menus, and set filtering by subject, time period and author |
+| `components/PrimarySourceSetsComponents/AuthorCredit/` | "Name, Institution", linking the name to the author's sets |
 | `lib/extractSourceSetSlug.js` | Extracts set slug from API `@id` URL |
 | `lib/extractSourceId.js` | Extracts source numeric ID from API `@id` URL |
