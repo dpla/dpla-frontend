@@ -7,19 +7,16 @@ import {washObject} from "lib/washObject";
 import { safeFetch, checkResponseForSSRSafe, upstreamUnavailable, isUpstreamUnavailable, safeJson } from "lib/safeFetch";
 import ServiceUnavailable from "components/shared/ServiceUnavailable";
 
-import {
-  subjectOptions,
-  timePeriodOptions,
-  TITLE,
-} from "constants/primarySourceSets";
+import { TITLE } from "constants/primarySourceSets";
+import { setFilters, filterSets } from "lib/pssTerms";
 
-function PrimarySourceSets({ sets, temporarilyUnavailable }) {
+function PrimarySourceSets({ sets, menus, author, temporarilyUnavailable }) {
   if (temporarilyUnavailable) return <ServiceUnavailable />;
   return (
     <div>
-      <MainLayout pageTitle={TITLE}>
+      <MainLayout pageTitle={author ? [`Sets by ${author.name}`, TITLE] : TITLE}>
         <div id="main" role="main" data-cy={"pss-home"}>
-          <AllSets sets={sets}/>
+          <AllSets sets={sets} menus={menus} author={author} />
         </div>
         <PSSFooter/>
       </MainLayout>
@@ -27,26 +24,10 @@ function PrimarySourceSets({ sets, temporarilyUnavailable }) {
   );
 }
 
+// Every published set is read, and filtered here: the menus list the terms
+// the sets use, and authors can't be filtered through the API
 export async function getServerSideProps({ query, res }) {
-  const findTimePeriod = query.timePeriod && query.timePeriod !== "all-time-periods" ? timePeriodOptions.find(
-    (option) => option.value === query.timePeriod,
-  ) : null;
-  const timePeriod = findTimePeriod?.label;
-
-  const findSubject = query.subject && query.subject !== "all-subjects" ? subjectOptions.find(
-    (subject) => subject.value === query.subject,
-  ) : null;
-  const subject = findSubject?.label;
-
-  let filter = "";
-  if (timePeriod && subject) {
-    filter = `&filter=about.name:${encodeURIComponent(timePeriod)}+AND+${encodeURIComponent(subject)}`;
-  } else if (timePeriod) {
-    filter = `&filter=about.name:${encodeURIComponent(timePeriod)}`;
-  } else if (subject) {
-    filter = `&filter=about.name:${encodeURIComponent(subject)}`;
-  }
-  const url = `${process.env.API_URL}/pss/sets?api_key=${process.env.API_KEY}${filter}`;
+  const url = `${process.env.API_URL}/pss/sets?api_key=${process.env.API_KEY}`;
   const fetchRes = await safeFetch(url);
   if (isUpstreamUnavailable(fetchRes)) {
     return upstreamUnavailable(res, fetchRes);
@@ -55,8 +36,24 @@ export async function getServerSideProps({ query, res }) {
   if (resError) return resError;
   const json = await safeJson(fetchRes);
   if (json === null) return upstreamUnavailable(res);
+  const all = Array.isArray(json.itemListElement) ? json.itemListElement : [];
+  const filters = setFilters(all, query);
   const props = washObject({
-    sets: json,
+    sets: {
+      ...json,
+      // Only what the list shows: the page's props reach the browser
+      itemListElement: filterSets(all, filters).map(
+        ({ "@id": id, name, repImageUrl, thumbnailUrl, about }) => ({
+          "@id": id,
+          name,
+          repImageUrl,
+          thumbnailUrl,
+          about,
+        }),
+      ),
+    },
+    menus: filters.menus,
+    author: filters.author,
   });
   return {
     props: props,

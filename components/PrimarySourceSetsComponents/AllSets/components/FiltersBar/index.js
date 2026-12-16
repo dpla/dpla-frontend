@@ -1,7 +1,7 @@
 import React from "react";
 import Router, { withRouter } from "next/router";
 
-import { subjectOptions, timePeriodOptions } from "constants/primarySourceSets";
+import AuthorCredit from "components/PrimarySourceSetsComponents/AuthorCredit";
 
 import css from "components/PrimarySourceSetsComponents/AllSets/components/FiltersBar/FiltersBar.module.css";
 import utils from "stylesheets/utils.module.css";
@@ -10,8 +10,11 @@ class FiltersBar extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
-      timePeriodValue: this.props.router.query.timePeriod || "all-time-periods",
-      subjectValue: this.props.router.query.subject || "all-subjects",
+      timePeriodValue:
+        this.props.router.query.timePeriod ||
+        this.props.menus.timePeriod[0].value,
+      subjectValue:
+        this.props.router.query.subject || this.props.menus.subject[0].value,
     };
   }
 
@@ -22,8 +25,10 @@ class FiltersBar extends React.Component {
       this.props.router.query.subject !== prevProps.router.query.subject
     ) {
       this.setState((_prevState, props) => ({
-        timePeriodValue: props.router.query.timePeriod || "all-time-periods",
-        subjectValue: props.router.query.subject || "all-subjects",
+        timePeriodValue:
+          props.router.query.timePeriod || props.menus.timePeriod[0].value,
+        subjectValue:
+          props.router.query.subject || props.menus.subject[0].value,
       }));
     }
   }
@@ -49,12 +54,14 @@ class FiltersBar extends React.Component {
   onClearFilters = () => this._navigateToPSS({});
 
   render() {
+    const { menus, author } = this.props;
     const timePeriod = this.props.router.query.timePeriod;
     const subject = this.props.router.query.subject;
 
     const needsClearButton =
-      (timePeriod && timePeriod !== "all-time-periods") ||
-      (subject && subject !== "all-subjects");
+      (timePeriod && timePeriod !== menus.timePeriod[0].value) ||
+      (subject && subject !== menus.subject[0].value) ||
+      Boolean(author);
 
     return (
       <div className={css.filtersWrapper}>
@@ -67,7 +74,7 @@ class FiltersBar extends React.Component {
                 value={this.state.subjectValue}
                 onChange={this.onSubjectChange}
               >
-                {subjectOptions.map((item) => (
+                {menus.subject.map((item) => (
                   <option value={item.value} key={item.label}>
                     {item.label}
                   </option>
@@ -81,13 +88,18 @@ class FiltersBar extends React.Component {
                 value={this.state.timePeriodValue}
                 onChange={this.onTimePeriodChange}
               >
-                {timePeriodOptions.map((item) => (
+                {menus.timePeriod.map((item) => (
                   <option value={item.value} key={item.value}>
                     {item.label}
                   </option>
                 ))}
               </select>
             </div>
+            {author && (
+              <p className={css.author}>
+                Sets by <AuthorCredit author={author} link={false} />
+              </p>
+            )}
             {needsClearButton && (
               <div className={css.clearAll}>
                 <button onClick={this.onClearFilters}>
