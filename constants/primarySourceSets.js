@@ -3,6 +3,9 @@ export const DESCRIPTION = `Primary source collections exploring topics in
 history, literature, and culture developed by educators — complete with
 teaching guides for class use.`;
 
+// The PSS media bucket. next.config.js's CLOUDFRONT_MEDIA (CSP) must match.
+export const PSS_MEDIA_BASE = "https://d2jf00asb0fe6y.cloudfront.net/";
+
 export const subjectOptions = [
   { value: "all-subjects", label: "All Subjects" },
   { value: "us-history", label: "US History" },

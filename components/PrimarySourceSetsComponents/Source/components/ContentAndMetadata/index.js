@@ -23,6 +23,7 @@ import {
 } from "lib";
 
 import * as gtag from "lib/gtag";
+import { PSS_MEDIA_BASE } from "constants/primarySourceSets";
 
 import utils from "stylesheets/utils.module.css";
 import css from "./ContentAndMetadata.module.css";
@@ -61,8 +62,11 @@ const getViewerComponent = (fileFormat, type, pathToFile) => {
   }
 };
 
-const getDomainFromThumbnail = (thumbnailUrl) =>
-  /^(?:https?:)?(\/\/[\w.]+\/)/.exec(thumbnailUrl)[1];
+// Media is a full URL, or the name of a file in the PSS media bucket.
+const mediaUrl = (contentUrl) =>
+  /^(?:https?:)?\/\//.test(contentUrl)
+    ? contentUrl
+    : new URL(contentUrl, PSS_MEDIA_BASE).href;
 
 // GA fields for a source. The item id falls back to the source's own, so an
 // event keeps it when the item record could not be fetched; the links to the
@@ -107,18 +111,10 @@ class ContentAndMetadata extends React.Component {
     const setSlug = router.query.set;
     const type = source.mainEntity[0]["@type"];
     const { fileFormat, contentUrl } = source.mainEntity[0].associatedMedia[0];
-    // some file types aren't stored with full domain
-    // so we determine what the full domain is here
-
-    const fullContentUrl =
-      source.thumbnailUrl && !/^(?:https?:)?\/\//.test(contentUrl)
-        ? `https:${getDomainFromThumbnail(source.thumbnailUrl)}${contentUrl}`
-        : contentUrl;
-
     const viewerComponent = getViewerComponent(
       fileFormat,
       type,
-      fullContentUrl,
+      mediaUrl(contentUrl),
     );
 
     const partnerLink = getPartnerLink(dplaItem);

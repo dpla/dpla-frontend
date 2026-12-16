@@ -158,7 +158,7 @@ mainEntity      MediaEntity[]   One or more media objects (see below)
 ```text
 @type                   string            "ImageObject" | "AudioObject" | "VideoObject" | "MediaObject" (PDF)
 associatedMedia         Media[]
-  contentUrl            URL               Media file URL (may be a relative path; frontend reconstructs full URL)
+  contentUrl            URL               Full media URL, or a file name in the PSS media bucket
   fileFormat            string            MIME type (image/jpeg, audio/mp3, video/mp4, application/pdf)
 dct:references          WebPage[]
   @id                   URL               Link to original item at source institution
@@ -258,7 +258,7 @@ The source viewer selects a player based on `mainEntity[0]["@type"]`:
 | `VideoObject` | `VideoPlayer` (HTML5) | `Video.svg` placeholder |
 | `MediaObject` | `PDFViewer` (embedded) | PDF icon |
 
-Media URLs in `contentUrl` may be relative paths; the frontend reconstructs full URLs by extracting the domain from the `thumbnailUrl` field.
+A `contentUrl` may be a bare file name in the PSS media bucket; the frontend resolves it against `PSS_MEDIA_BASE` in `constants/primarySourceSets.js`. Full URLs are used as they are.
 
 ---
 
