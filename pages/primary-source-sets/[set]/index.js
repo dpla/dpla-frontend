@@ -31,7 +31,10 @@ function SingleSet({ set, temporarilyUnavailable }) {
   ];
   return (
     <MainLayout
-      pageTitle={set.name.replace(/\*/g, "")}
+      pageTitle={set.name}
+      pageDescription={
+        set.hasPart?.find((item) => item.name === "Overview")?.text
+      }
       pageImage={set.repImageUrl || set.thumbnailUrl}
     >
       <BreadcrumbsModule breadcrumbs={breadcrumbs} />

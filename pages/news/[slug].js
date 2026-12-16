@@ -1,13 +1,13 @@
 import React from "react";
 import Link from "next/link";
-import striptags from "striptags";
 
 import MainLayout from "components/MainLayout";
 import BreadcrumbsModule from "shared/BreadcrumbsModule";
 import BreadcrumbJsonLd from "components/shared/BreadcrumbJsonLd";
 import ContentPagesSidebar from "shared/ContentPagesSidebar";
 
-import { formatDate, decodeHTMLEntities, wordpressLinks } from "lib";
+import { formatDate, wordpressLinks } from "lib";
+import { toPlainText } from "lib/plainText";
 
 import { NEWS_TAGS } from "constants/news";
 import {
@@ -52,7 +52,7 @@ class PostPage extends React.Component {
         hasTags = true;
       }
     });
-    const breadcrumbTitle = decodeHTMLEntities(striptags(content.title.rendered));
+    const breadcrumbTitle = toPlainText(content.title.rendered);
     const breadcrumbs = [
       { title: "News", url: "/news" },
       { title: breadcrumbTitle },
@@ -205,12 +205,8 @@ export async function getServerSideProps(context) {
   const authorJson = await safeJson(authorRes);
   if (authorJson === null) return upstreamUnavailable(context.res, authorRes);
 
-  let pageDescription = "";
-  if (postJson[0].excerpt && postJson[0].excerpt.rendered) {
-    pageDescription = decodeHTMLEntities(
-      striptags(postJson[0].excerpt.rendered.replace("[&hellip;]", "…")),
-    );
-  }
+  // Raw HTML: DPLAHead cleans and trims it
+  const pageDescription = postJson[0].excerpt?.rendered ?? "";
 
   const props = washObject({
     content: {

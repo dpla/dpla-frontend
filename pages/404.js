@@ -7,7 +7,7 @@ import React from "react";
 
 export default function Custom404() {
   return (
-    <MainLayout>
+    <MainLayout pageTitle="Page not found">
       <div
         className={`${utils.container} ${contentCss.sidebarAndContentWrapper}`}
       >

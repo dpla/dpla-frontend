@@ -45,7 +45,8 @@ class Exhibition extends React.Component {
     return (
       <MainLayout
         pageImage={thumbnailUrl}
-        pageTitle={title?.replace(/\*/g, "")}
+        pageTitle={title}
+        pageDescription={text}
         seoType={SEO_TYPE}
       >
         <BreadcrumbsModule breadcrumbs={breadcrumbs} />

@@ -43,7 +43,11 @@ class Guides extends React.Component {
     if (temporarilyUnavailable) return <ServiceUnavailable />;
     if (!guide) return null;
     return (
-      <MainLayout pageTitle={guide.title} seoType={SEO_TYPE}>
+      <MainLayout
+        pageTitle={guide.title}
+        pageDescription={guide.summary || guide.excerpt?.rendered}
+        seoType={SEO_TYPE}
+      >
         <BreadcrumbsModule breadcrumbs={breadcrumbs} />
         <div
           className={`${utils.container} ${contentCss.sidebarAndContentWrapper}`}

@@ -29,7 +29,8 @@ function SingleSet({ router, set, currentFullUrl, temporarilyUnavailable }) {
   ];
   return (
     <MainLayout
-      pageTitle={set.name.replace(/\*/g, "")}
+      pageTitle={["Additional Resources", set.name]}
+      pageDescription={`Further reading and resources for the primary source set ${set.name}.`}
       pageImage={set.repImageUrl || set.thumbnailUrl}
     >
       <BreadcrumbsModule breadcrumbs={breadcrumbs} />

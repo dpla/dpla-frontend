@@ -24,7 +24,9 @@ function ExhibitionPage({
   return (
     <div>
       <DPLAHead
-        pageTitle={section.title}
+        // Many section titles repeat across exhibitions ("Home Page",
+        // "Legacy"), and every subsection shares its section's
+        pageTitle={[subsection?.title, section.title, exhibitionTitle]}
         seoType={SEO_TYPE}
         additionalLinks={headLinks.length ? headLinks : undefined}
       />

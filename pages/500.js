@@ -7,7 +7,7 @@ import React from "react";
 
 export default function Custom500() {
   return (
-    <MainLayout>
+    <MainLayout pageTitle="An error occurred">
       <div
         className={`${utils.container} ${contentCss.sidebarAndContentWrapper}`}
       >

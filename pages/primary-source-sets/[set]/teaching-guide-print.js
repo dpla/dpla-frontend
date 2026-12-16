@@ -21,7 +21,12 @@ class Printable extends React.Component {
     if (temporarilyUnavailable) return <ServiceUnavailable />;
     if (!set) return null;
     return (
-      <MinimalLayout route={this.props.router} isPrintable={true}>
+      <MinimalLayout
+        route={this.props.router}
+        isPrintable={true}
+        pageTitle={["Teaching Guide (print)", set.name]}
+        pageDescription={`Printable teaching guide for the primary source set ${set.name}.`}
+      >
         <div className={utils.container}>
           <h1 className={utils.printableH1}>
             <InlineMarkdown>

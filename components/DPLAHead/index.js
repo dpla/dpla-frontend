@@ -2,8 +2,21 @@ import React from "react";
 import Head from "next/head";
 
 import { getMetaPageTitle, getCurrentFullUrl } from "lib";
+import { toPlainText, truncateAtWord } from "lib/plainText";
 
 import { LOCALS } from "constants/local";
+
+// Caps any one part of a title (a long search query or item title). Parts run
+// most specific first, so when search results cut the whole title at about 60
+// characters, only the trailing context is lost. 160 is what results show of
+// a description.
+const TITLE_PART_LENGTH = 65;
+const DESCRIPTION_LENGTH = 160;
+
+const DEFAULT_DESCRIPTIONS = {
+  user: "The Digital Public Library of America brings together the riches of America’s libraries, archives, and museums, and makes them freely available to the world.",
+  pro: "The DPLA Pro site provides more information about our cultural heritage and ebooks programs for libraries, archives, museums, and other institutions.",
+};
 
 class DPLAHead extends React.Component {
   state = { defaultImageUrl: "" };
@@ -27,9 +40,9 @@ class DPLAHead extends React.Component {
     const siteEnv = process.env.NEXT_PUBLIC_SITE_ENV;
 
     const defaultDescription =
-      siteEnv !== "local"
-        ? "The Digital Public Library of America brings together the riches of America’s libraries, archives, and museums, and makes them freely available to the world."
-        : LOCALS[localId].description;
+      siteEnv === "local"
+        ? LOCALS[localId].description
+        : DEFAULT_DESCRIPTIONS[siteEnv] || DEFAULT_DESCRIPTIONS.user;
 
     const defaultPageTitle =
       siteEnv !== "local"
@@ -45,6 +58,19 @@ class DPLAHead extends React.Component {
       pageImageCaption,
       pageDescription,
     } = this.props;
+    // Titles and descriptions arrive as Markdown, WordPress HTML or plain
+    // text; tags and readers want one plain line. A title may be a list of
+    // parts, most specific first; each is cut on its own, so the tag always
+    // carries its context (section, exhibition, set).
+    const title = [pageTitle]
+      .flat()
+      .map((part) => truncateAtWord(toPlainText(part), TITLE_PART_LENGTH))
+      .filter(Boolean)
+      .join(" – ");
+    const description = truncateAtWord(
+      toPlainText(pageDescription) || defaultDescription,
+      DESCRIPTION_LENGTH,
+    );
 
     return (
       <div>
@@ -57,11 +83,11 @@ class DPLAHead extends React.Component {
           <meta name="referrer" content="origin-when-cross-origin" />
           <meta
             name="description"
-            content={pageDescription || defaultDescription}
+            content={description}
           />
           <meta
             property="og:description"
-            content={pageDescription || defaultDescription}
+            content={description}
           />
           <meta property="og:site_name" content={defaultPageTitle} />
           <meta name="twitter:card" content="summary" />
@@ -76,7 +102,7 @@ class DPLAHead extends React.Component {
             itemProp="image"
             content={pageImage || defaultImageUrl}
           />
-          <meta property="og:title" content={pageTitle || defaultPageTitle} />
+          <meta property="og:title" content={title || defaultPageTitle} />
           <meta property="og:type" content={seoType || "website"} />
           {canonicalUrl && (
             <meta property="og:url" content={canonicalUrl} />
@@ -144,7 +170,7 @@ class DPLAHead extends React.Component {
             <link rel="canonical" href={canonicalUrl} />
           )}
           {additionalLinks}
-          <title>{getMetaPageTitle(pageTitle)}</title>
+          <title>{getMetaPageTitle(title)}</title>
         </Head>
       </div>
     );

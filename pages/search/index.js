@@ -11,7 +11,6 @@ import {
   dateRangeEnd,
   getDataProviderName,
   getItemThumbnail,
-  getSearchPageTitle,
   isBalanced,
   isDateRangeReversed,
 } from "lib";
@@ -114,6 +113,7 @@ class Search extends React.Component {
       retryAfter,
     } = this.props;
 
+    const query = router.query.q;
     let itemCount = 0; // default handles unexpected error
     if (results && "count" in results) {
       if (results.count.value !== undefined) {
@@ -126,7 +126,14 @@ class Search extends React.Component {
     return (
       <MainLayout
         isSearchPage={true}
-        pageTitle={getSearchPageTitle(router.query.q)}
+        pageTitle={[
+          query || "All items",
+          currentPage > 1 && `Page ${currentPage}`,
+          "Search Results",
+        ]}
+        pageDescription={
+          query ? `Search results for “${query}”.` : "Search all items."
+        }
       >
         {!fetchError && (
           <OptionsBar
