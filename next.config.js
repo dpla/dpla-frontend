@@ -53,6 +53,7 @@ function redirect(source, dest, permanent = true) {
 //
 // Failure to do this will block all JavaScript on dp.la immediately on deploy.
 // TODO: migrate to nonce-based CSP via Next.js middleware to eliminate this.
+// Must match PSS_MEDIA_BASE in constants/primarySourceSets.js.
 const CLOUDFRONT_MEDIA = "https://d2jf00asb0fe6y.cloudfront.net";
 const CSP_DIRECTIVES = [
   "base-uri 'self'",
