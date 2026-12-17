@@ -423,7 +423,7 @@ if (process.env.ANALYZE === "true") {
 
 // Sentry
 
-const { withSentryConfig } = require("@sentry/nextjs");
+const { withSentryConfig } = require("@sentry/nextjs/config");
 
 config = withSentryConfig(config, {
   // For all available options, see:

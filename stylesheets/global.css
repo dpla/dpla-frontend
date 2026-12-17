@@ -50,3 +50,8 @@ a {
   mask-repeat: no-repeat;
   mask-size: contain;
 }
+
+/* prevent dragging slider from highlighting text */
+.slick-slider .slick-list {
+  user-select: none;
+}
