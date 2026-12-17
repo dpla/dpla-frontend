@@ -2,13 +2,17 @@
 const Sentry = require("@sentry/node");
 require("dotenv").config();
 const { nodeProfilingIntegration } = require("@sentry/profiling-node");
+const { SENTRY_DATA_COLLECTION } = require("./lib/sentryDataCollection");
 Sentry.init({
   debug: process.env.SENTRY_DEBUG === "true",
   dsn: process.env.SENTRY_DSN,
   environment: process.env.SENTRY_ENVIRONMENT ?? "development",
   integrations: [nodeProfilingIntegration()],
   tracesSampleRate: 1.0,
-  profilesSampleRate: 1.0,
+  enableOpenTelemetrySetup: true,
+  profileSessionSampleRate: 1.0,
+  profileLifecycle: "trace",
+  dataCollection: SENTRY_DATA_COLLECTION,
 });
 const mailchimp = require("@mailchimp/mailchimp_marketing");
 if (process.env.MAILCHIMP_KEY) {
@@ -76,7 +80,6 @@ function follower() {
 
   nextApp.prepare().then(() => {
     const expressApp = express();
-    Sentry.setupExpressErrorHandler(expressApp);
     expressApp.disable("x-powered-by");
     // Do NOT mount a body parser app-wide. It would consume the request stream before the
     // Next.js catchall below, so its limit (100kb by default) would silently become the

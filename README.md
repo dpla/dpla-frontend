@@ -272,7 +272,9 @@ GA4 shows a parameter in reports only after you register it as an event-scoped c
 
 ### Sentry
 
-Client, server, and edge runtimes are all instrumented with `@sentry/nextjs`. Sentry org: `dpla`. Source maps are uploaded at build time when `SENTRY_AUTH_TOKEN` is present and are not exposed to the browser (`hideSourceMaps: true`). Request profiling is enabled at 100% (`profilesSampleRate: 1.0`).
+Client, server, and edge runtimes are all instrumented with `@sentry/nextjs`. Sentry org: `dpla`. Source maps are uploaded at build time when `SENTRY_AUTH_TOKEN` is present and are not exposed to the browser (`hideSourceMaps: true`). Server traces are profiled at 100% (`profileSessionSampleRate: 1.0`).
+
+`lib/sentryDataCollection.js` stops the SDK from sending request bodies, cookies, and user details, which it does by default. Contact form bodies contain names and email addresses, so every `Sentry.init` call must pass it.
 
 The server reads `SENTRY_DSN` and `SENTRY_ENVIRONMENT` from the ECS task at start. The browser bundle is fixed at build time, so it takes the same two values from the `SENTRY_DSN` and `SENTRY_ENVIRONMENT` build args, which each deploy workflow passes and the Dockerfile exposes as `NEXT_PUBLIC_SENTRY_DSN` and `NEXT_PUBLIC_SENTRY_ENVIRONMENT`. Keep the workflow values in step with the ECS task, or a site's browser and server events land under different labels. Without a DSN the SDK sends nothing, so local dev and CI builds stay out of Sentry.
 

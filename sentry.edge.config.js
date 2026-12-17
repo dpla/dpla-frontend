@@ -4,6 +4,7 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
+import { SENTRY_DATA_COLLECTION } from "./lib/sentryDataCollection";
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN,
@@ -13,5 +14,7 @@ Sentry.init({
   tracesSampleRate: 1,
 
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
-  debug: false
+  debug: false,
+
+  dataCollection: SENTRY_DATA_COLLECTION,
 });
