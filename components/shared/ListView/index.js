@@ -15,7 +15,7 @@ import {
   truncateString,
 } from "lib";
 
-import { getLocalForageLists, setLocalForageItem } from "lib/localForage";
+import { getLocalForageLists, setItemInList, setLocalForageItem } from "lib/localForage";
 
 import { MAX_LIST_ITEMS, MESSAGE_DELAY, UNTITLED_TEXT } from "constants/site";
 
@@ -136,7 +136,10 @@ export default function ListView({
           isCreatingRef.current = false;
         }
       };
-      createList(value).catch((e) => console.error("Error creating list", e));
+      createList(value).catch((e) => {
+        console.error("Error creating list", e);
+        setState((prev) => ({ ...prev, showMessage: "Couldn’t create list" }));
+      });
     },
     [],
   );
@@ -163,12 +166,9 @@ export default function ListView({
     }
   }, []);
 
-  const updateList = async (currentList, hash, message) => {
-    const updatedAt = Date.now();
-    const count = Object.keys(hash).length;
-    await setLocalForageItem(currentList.uuid, { ...currentList, updatedAt, selectedHash: hash, count });
+  const updateList = async (currentList, itemId, inList, message) => {
+    const newList = await setItemInList(currentList.uuid, itemId, inList);
     setState((prevState) => {
-      const newList = { ...currentList, updatedAt, selectedHash: hash, count };
       const newLists = prevState.lists.filter((list) => list.uuid !== currentList.uuid);
       newLists.push(newList);
       newLists.sort((a, b) => b.createdAt - a.createdAt);
@@ -193,13 +193,13 @@ export default function ListView({
 
   const addCell = (id) => {
     if (isUpdatingRef.current || !state.currentList) return;
-    const hash = { ...state.currentList.selectedHash };
-    if (hash[id]) return;
-    hash[id] = id;
     isUpdatingRef.current = true;
     setState((prev) => ({ ...prev, isUpdating: true }));
-    updateList(state.currentList, hash, "Item added")
-      .catch((e) => console.error("Error updating list", e))
+    updateList(state.currentList, id, true, "Item added")
+      .catch((e) => {
+        console.error("Error updating list", e);
+        setState((prev) => ({ ...prev, showMessage: "Couldn’t add item" }));
+      })
       .finally(() => {
         isUpdatingRef.current = false;
         setState((prev) => ({ ...prev, isUpdating: false }));
@@ -208,15 +208,16 @@ export default function ListView({
 
   const removeCell = (id) => {
     if (isUpdatingRef.current || !state.currentList) return;
-    const hash = { ...state.currentList.selectedHash };
-    delete hash[id];
     const message = state.readOnly
       ? "Item removed. Uncheck to undo."
       : "Item removed";
     isUpdatingRef.current = true;
     setState((prev) => ({ ...prev, isUpdating: true }));
-    updateList(state.currentList, hash, message)
-      .catch((err) => console.error("Error updating list:", err))
+    updateList(state.currentList, id, false, message)
+      .catch((err) => {
+        console.error("Error updating list:", err);
+        setState((prev) => ({ ...prev, showMessage: "Couldn’t remove item" }));
+      })
       .finally(() => {
         isUpdatingRef.current = false;
         setState((prev) => ({ ...prev, isUpdating: false }));
