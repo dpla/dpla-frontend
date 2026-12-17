@@ -3,7 +3,6 @@ import Router, { useRouter } from "next/router";
 
 import * as dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
-import localforage from "localforage";
 
 dayjs.extend(relativeTime);
 
@@ -19,7 +18,7 @@ import { ListLoading, ListEmpty, ListsUnavailable } from "components/ListCompone
 
 import { addCommasToNumber, addLinkInfoToResults, getDataProviderName, getItemThumbnail, joinIfArray, truncateString } from "lib";
 
-import { setLocalForageItem, removeLocalForageItem, STORAGE_UNAVAILABLE_ERROR } from "lib/localForage";
+import { getLocalForageItem, renameList, removeLocalForageItem } from "lib/localForage";
 
 import utils from "stylesheets/utils.module.css";
 import css from "components/ListComponents/ListComponents.module.css";
@@ -41,6 +40,7 @@ const List = () => {
   const [isPageLoading, setIsPageLoading] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState(false);
+  const [renameError, setRenameError] = useState(false);
   const [fetchError, setFetchError] = useState(false);
   const [storageUnavailable, setStorageUnavailable] = useState(false);
   const isRenamingRef = useRef(false);
@@ -60,18 +60,17 @@ const List = () => {
       setItems([]);
       setStorageUnavailable(false);
       setFetchError(false);
+      setRenameError(false);
       setIsPageLoading(true);
 
       try {
         let list;
         try {
-          list = await localforage.getItem(listId);
+          list = await getLocalForageItem(listId);
         } catch (err) {
           if (cancelled) return;
           console.error("fetchList error", err);
-          if (err.message === STORAGE_UNAVAILABLE_ERROR) {
-            setStorageUnavailable(true);
-          }
+          setStorageUnavailable(true);
           setInitialized(true);
           return;
         }
@@ -190,14 +189,16 @@ const List = () => {
 
       try {
         isRenamingRef.current = true;
-        const updatedList = { ...list, name: value };
-        await setLocalForageItem(listId, updatedList);
-        setList(updatedList);
+        setRenameError(false);
+        setList(await renameList(listId, value));
+      } catch (err) {
+        console.error("Error renaming list", err);
+        setRenameError(true);
       } finally {
         isRenamingRef.current = false;
       }
     },
-    [list, listId],
+    [listId],
   );
 
   const handleExport = useCallback(async () => {
@@ -205,7 +206,9 @@ const List = () => {
     setIsExporting(true);
     setExportError(false);
     try {
-      const allItemIds = Object.keys(list.selectedHash || {});
+      // Items may have been removed since the page loaded
+      const storedList = await getLocalForageItem(listId);
+      const allItemIds = Object.keys(storedList.selectedHash || {});
       if (allItemIds.length === 0) return;
 
       const allItems = [];
@@ -258,7 +261,7 @@ const List = () => {
       const link = document.createElement("a");
       const url = URL.createObjectURL(blob);
       link.setAttribute("href", url);
-      link.setAttribute("download", `DPLA User List - ${list.name || "list"}.csv`);
+      link.setAttribute("download", `DPLA User List - ${storedList.name || "list"}.csv`);
       link.style.visibility = "hidden";
       document.body.appendChild(link);
       link.click();
@@ -269,7 +272,7 @@ const List = () => {
     } finally {
       setIsExporting(false);
     }
-  }, [isExporting, list]);
+  }, [isExporting, list, listId]);
 
   const handleConfirmDelete = useCallback(async () => {
     await removeLocalForageItem(listId);
@@ -349,6 +352,11 @@ const List = () => {
                   />
                 </span>
               </h1>
+            )}
+            {renameError && (
+              <p role="alert" className={css.importError}>
+                We couldn&apos;t rename your list. Your browser storage may be full or unavailable.
+              </p>
             )}
             {(list.createdAt || initialized) && (
               <p className={css.listDate}>

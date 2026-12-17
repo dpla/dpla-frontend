@@ -18,9 +18,9 @@ All three pages are **client-side only** — `getServerSideProps` is not used. L
 
 ## How Lists Are Stored
 
-All list data is stored in the browser using **localForage** (`lib/localForage/index.js`), which uses IndexedDB where available and falls back to localStorage. This is:
+All list data is stored in the browser using **localForage**, through the wrapper in `lib/localForage/index.js`. It uses IndexedDB where available and falls back to localStorage. Lists saved during a fallback move to IndexedDB once it works again. This is:
 
-- **Persistent** across page navigations and browser restarts
+- **Kept** across page navigations and browser restarts, but there is no guarantee of longevity as users or browsers may delete it
 - **Browser-local** — different browsers on the same computer have separate list stores
 - **Not synced** across devices, tabs, or users
 - **Not shareable** — a `/lists/[uuid]` URL will show a 404 to anyone else
@@ -49,8 +49,12 @@ Each list is stored as a localForage entry keyed by its UUID:
 |----------|---------|
 | `getLocalForageLists()` | Returns all lists as an array |
 | `getLocalForageItem(key)` | Returns a single list by UUID |
-| `setLocalForageItem(key, value)` | Saves or updates a list |
+| `setLocalForageItem(key, value)` | Saves a whole list |
+| `renameList(key, name)` | Renames the stored list and returns it |
+| `setItemInList(key, itemId, inList)` | Adds or removes one item on the stored list and returns the list |
 | `removeLocalForageItem(key)` | Deletes a list by UUID |
+
+These reject if storage fails, except `removeLocalForageItem`, which logs the error.
 
 ---
 
@@ -88,8 +92,8 @@ Items can be added from three places:
 
 ### From an Item Page (`/item/[itemId]`)
 - The **`CheckableLists`** component renders a checkbox for each existing list
-- Checking a box calls `addItemToList(listId)`, which adds `selectedHash[itemId] = itemId`, increments `count`, and saves
-- Unchecking calls `removeItemFromList(listId)`, which deletes the key from `selectedHash`, decrements `count`, and saves
+- Checking a box calls `setItemInList(listId, itemId, true)`, which adds `selectedHash[itemId] = itemId`, updates `count`, and saves
+- Unchecking calls `setItemInList(listId, itemId, false)`, which deletes the key from `selectedHash`, updates `count`, and saves
 
 ### From Search Results (`/search`) or Browse by Topic
 - The **`ListView`** component (with `behavior="search"` or `behavior="browse"`) shows an "Add to:" dropdown and checkboxes next to items
@@ -186,7 +190,7 @@ Lists themselves are never written to or read from any server.
 | Storage scope | Current browser only | localForage (IndexedDB) |
 | Shareable via URL | No | Stored locally; URL returns 404 in another browser |
 | Account required | No | Fully anonymous |
-| Survives browser close | Yes | IndexedDB is persistent |
+| Survives browser close | Usually | See "How Lists Are Stored" |
 | Survives clearing site data | No | IndexedDB is cleared with browser storage |
 
 ---

@@ -162,15 +162,15 @@ export function ListsUnavailable() {
     <div className={`${css.empty} ${utils.colXs12}`}>
       <h2 className={css.contentTitle}>Lists aren&apos;t available</h2>
       <p>
-        Lists require browser storage, which isn&apos;t available in private or
-        incognito browsing mode. To use lists, open this page in a regular
-        browser window.
+        We couldn&apos;t open lists in this browser&apos;s storage. Try
+        reloading the page. If you&apos;re using a private or incognito window,
+        try a regular one.
       </p>
     </div>
   );
 }
 
-export function ListsContent({ initialized, lists, onCreateList, storageUnavailable }) {
+export function ListsContent({ initialized, lists, onCreateList, storageUnavailable, createError }) {
   return (
     <div className={utils.container}>
       <div className={`${utils.row} ${css.wrapper}`}>
@@ -191,6 +191,11 @@ export function ListsContent({ initialized, lists, onCreateList, storageUnavaila
               <Link href="/lists/import" className={css.importLabel}>
                 Import list from CSV
               </Link>
+              {createError && (
+                <p role="alert" className={css.importError}>
+                  We couldn&apos;t create your list. Your browser storage may be full or unavailable.
+                </p>
+              )}
             </div>
             {lists.length > 0 && <Lists lists={lists} />}
           </>

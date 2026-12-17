@@ -5,7 +5,7 @@ import ListNameModal from "components/ListComponents/ListNameModal";
 import {ListCheckbox} from "components/ListComponents";
 
 import {createUUID} from "lib";
-import {getLocalForageLists, setLocalForageItem} from "lib/localForage";
+import {getLocalForageLists, setItemInList, setLocalForageItem} from "lib/localForage";
 
 import {MAX_LIST_ITEMS, MESSAGE_DELAY} from "constants/site";
 
@@ -78,34 +78,39 @@ function CheckableLists({itemId}) {
           lists,
         };
       });
+    } catch (err) {
+      console.error("[CheckableLists] create error", err);
+      setState((prev) => ({ ...prev, showMessage: "Couldn’t create list" }));
     } finally {
       isCreatingRef.current = false;
     }
   }, [itemId]);
 
   const onCheckList = async (e) => {
-    const element = e.target;
-    const id = element.value;
-    const selected = element.checked;
-    if (selected) {
-      await addItemToList(id);
-    } else {
-      await removeItemFromList(id);
-    }
-  };
-
-  const addItemToList = async (id) => {
+    const { value: id, checked } = e.target;
     if (updatingListsRef.current.has(id)) return;
+    updatingListsRef.current.add(id);
+    setState((prev) => ({ ...prev, updatingLists: { ...prev.updatingLists, [id]: true } }));
     try {
-      updatingListsRef.current.add(id);
-      const theList = structuredClone(state.lists.find((l) => l.uuid === id));
-      if (!theList) return;
-      if (theList.selectedHash[itemId]) return;
-      theList.selectedHash[itemId] = itemId;
-      setState((prev) => ({ ...prev, updatingLists: { ...prev.updatingLists, [id]: true } }));
-      await updateList(id, theList,
-        (prev) => prev.includes(id) ? prev : [...prev, id],
-        "Item added");
+      const updatedList = await setItemInList(id, itemId, checked);
+      setState((prev) => {
+        const otherChecked = prev.checkedLists.filter((uuid) => uuid !== id);
+        const lists = prev.lists.filter((l) => l.uuid !== id);
+        lists.push(updatedList);
+        lists.sort((a, b) => b.createdAt - a.createdAt);
+        return {
+          ...prev,
+          checkedLists: checked ? [...otherChecked, id] : otherChecked,
+          lists,
+          showMessage: checked ? "Item added" : "Item removed",
+        };
+      });
+    } catch (err) {
+      console.error("[CheckableLists] update error", err);
+      setState((prev) => ({
+        ...prev,
+        showMessage: checked ? "Couldn’t add item" : "Couldn’t remove item",
+      }));
     } finally {
       updatingListsRef.current.delete(id);
       setState((prev) => {
@@ -114,44 +119,6 @@ function CheckableLists({itemId}) {
         return { ...prev, updatingLists };
       });
     }
-  }
-
-  const removeItemFromList = async (id) => {
-    if (updatingListsRef.current.has(id)) return;
-    try {
-      updatingListsRef.current.add(id);
-      const theList = structuredClone(state.lists.find((l) => l.uuid === id));
-      if (!theList) return;
-      if (!theList.selectedHash[itemId]) return;
-      delete theList.selectedHash[itemId];
-      setState((prev) => ({ ...prev, updatingLists: { ...prev.updatingLists, [id]: true } }));
-      await updateList(id, theList,
-        (prev) => { const i = prev.indexOf(id); return i === -1 ? prev : [...prev.slice(0, i), ...prev.slice(i + 1)]; },
-        "Item removed");
-    } finally {
-      updatingListsRef.current.delete(id);
-      setState((prev) => {
-        const updatingLists = { ...prev.updatingLists };
-        delete updatingLists[id];
-        return { ...prev, updatingLists };
-      });
-    }
-  }
-
-  const updateList = async (uuid, list, checkedListsUpdater, message) => {
-    const updatedList = { ...list, updatedAt: Date.now(), count: Object.keys(list.selectedHash).length };
-    await setLocalForageItem(uuid, updatedList);
-    setState((prevState) => {
-      const lists = prevState.lists.filter((l) => l.uuid !== uuid);
-      lists.push(updatedList);
-      lists.sort((a, b) => b.createdAt - a.createdAt);
-      return {
-        ...prevState,
-        checkedLists: checkedListsUpdater(prevState.checkedLists),
-        lists,
-        showMessage: message,
-      };
-    });
   };
 
   const listOfLists =
