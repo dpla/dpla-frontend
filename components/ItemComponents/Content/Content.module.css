@@ -218,3 +218,38 @@
   font-weight: bold;
   margin-right: 0.25em;
 }
+
+/* Local Contexts (Traditional Knowledge / cultural-rights) Notices */
+/* One block per associated Project; extra space separates multiple Projects. */
+.lcProject:not(:last-of-type) {
+  margin-bottom: 1.5rem;
+}
+
+.lcNotice:not(:last-of-type) {
+  margin-bottom: 1rem;
+}
+
+.lcNoticeHeading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.lcNoticeIcon {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  /* Icons are dark rounded squares; keep them on a light background. */
+  background-color: #fff;
+  border-radius: 2px;
+}
+
+.lcNoticeName {
+  font-weight: bold;
+}
+
+.lcNoticeDescription {
+  font-size: 0.9375rem;
+  margin: 0;
+}
