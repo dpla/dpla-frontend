@@ -5,6 +5,9 @@ teaching guides for class use.`;
 
 // The PSS media bucket. next.config.js's CLOUDFRONT_MEDIA (CSP) must match.
 export const PSS_MEDIA_BASE = "https://d2jf00asb0fe6y.cloudfront.net/";
+// The same bucket served from dp.la itself. A download link points here: a
+// browser saves a file only when the link is on the page's own site.
+export const PSS_MEDIA_DOWNLOAD_BASE = "https://dp.la/pss-media/";
 
 export const subjectOptions = [
   { value: "all-subjects", label: "All Subjects" },

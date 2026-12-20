@@ -24,9 +24,11 @@ import {
 
 import * as gtag from "lib/gtag";
 import { PSS_MEDIA_BASE } from "constants/primarySourceSets";
+import getDownload from "lib/pssDownload";
 
 import utils from "stylesheets/utils.module.css";
 import css from "./ContentAndMetadata.module.css";
+import buttonCss from "components/shared/Button/Button.module.css";
 
 import LinkIcon from "components/svg/LinkIcon";
 import ExternalLink from "components/svg/ExternalLink";
@@ -111,11 +113,11 @@ class ContentAndMetadata extends React.Component {
     const setSlug = router.query.set;
     const type = source.mainEntity[0]["@type"];
     const { fileFormat, contentUrl } = source.mainEntity[0].associatedMedia[0];
-    const viewerComponent = getViewerComponent(
-      fileFormat,
-      type,
-      mediaUrl(contentUrl),
-    );
+    const url = mediaUrl(contentUrl);
+    const viewerComponent = getViewerComponent(fileFormat, type, url);
+    const download = contentUrl
+      ? getDownload(source.name, url, fileFormat)
+      : null;
 
     const partnerLink = getPartnerLink(dplaItem);
     const partnerName =
@@ -169,6 +171,17 @@ class ContentAndMetadata extends React.Component {
                         className={""}
                         title={source.name}
                       />
+                    </div>
+                  )}
+                  {download && (
+                    <div className={css.faveAndCiteButtons}>
+                      <a
+                        className={`${buttonCss.buttonBase} ${buttonCss.buttonGhost} ${css.downloadButton}`}
+                        href={download.href}
+                        download={download.name}
+                      >
+                        Download this item
+                      </a>
                     </div>
                   )}
                 </div>
