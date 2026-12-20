@@ -211,5 +211,16 @@
   background-color: var(--colderBackgroundColor);
 }
 
+/* A link with the shared ghost button's look, like the cite button above it */
+.downloadButton {
+  display: block;
+  font-weight: 600;
+  text-align: center;
+
+  @media print {
+    display: none;
+  }
+}
+
 .wrapper {
 }
