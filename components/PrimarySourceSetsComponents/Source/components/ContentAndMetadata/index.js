@@ -123,6 +123,8 @@ class ContentAndMetadata extends React.Component {
     const partnerName =
       joinIfArray(dplaItem?.partner) || getPartner(source) || "partner site";
 
+    // Long descriptions get the serif long-form style and a collapsible box;
+    // ExpandableText shows its toggle only when the text overflows the cut
     const maxDescriptionLength = 600; //characters
     const descriptionIsLong = source.text
       ? source.text.length > maxDescriptionLength
