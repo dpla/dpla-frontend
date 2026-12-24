@@ -18,11 +18,11 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@aws-sdk/client-ses": "^3.1192.0",
+    "@aws-sdk/client-ses": "^3.1194.0",
     "@mailchimp/mailchimp_marketing": "^3.0.80",
-    "@sentry/nextjs": "^11.27.0",
+    "@sentry/nextjs": "^11.28.0",
     "@sentry/node": "^11.27.0",
-    "@sentry/profiling-node": "^11.27.0",
+    "@sentry/profiling-node": "^11.28.0",
     "@types/mailchimp__mailchimp_marketing": "^3.0.22",
     "dayjs": "^1.11.23",
     "decode-named-character-reference": "^1.0.0",
@@ -48,7 +48,7 @@
     "eslint-config-next": "^16.5.3",
     "eslint-config-prettier": "^10.2.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.7.0",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",
     "typescript": "^6.0.3"
   },
