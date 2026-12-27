@@ -1,17 +1,35 @@
-// Public unauthenticated POST. The field caps below total well under 8kb, and the rate
-// limiter can't help here — Next parses the body before the handler runs, so even a
-// request that gets a 429 has already been buffered. Numeric so raw-body skips a
-// bytes.parse per request. Without this the route would inherit Next's 1mb default.
-export const config = { api: { bodyParser: { sizeLimit: 8192 } } };
+// Public unauthenticated POST. The handler parses its own body: Next's built-in
+// body parser runs before the handler and reports a malformed body as a framework
+// error instead of this route's 400. Reading the stream here also keeps the 8kb
+// cap and lets a rate-limited request be refused before anything is buffered.
+export const config = { api: { bodyParser: false } };
 
 const MAX_URL_LENGTH = 2048;
 const MAX_PROVIDER_LENGTH = 256;
 const MAX_SOURCE_URL_LENGTH = 2048;
 const MAX_PAGE_URL_LENGTH = 2048;
 const MAX_ERROR_TYPE_LENGTH = 64;
+const MAX_BODY_BYTES = 8192;
 const WINDOW_MS = 60_000; // 1 minute window for rate limiting
 const LIMIT = 60; // Rate limit: Max requests per window
 const ipWindows = new Map(); // ip -> { count, windowStart }
+
+// Read the request body up to MAX_BODY_BYTES, or null when it is larger. A
+// declared Content-Length over the cap is refused without reading the stream.
+async function readBody(req) {
+  const declaredLength = Number(req.headers["content-length"]);
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+    return null;
+  }
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) return null;
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
 
 // Rate limiting to prevent excessive logging
 function isRateLimited(ip) {
@@ -31,7 +49,7 @@ function isRateLimited(ip) {
   return false;
 }
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     res.status(405).end();
@@ -47,25 +65,46 @@ export default function handler(req, res) {
     return;
   }
 
+  let rawBody;
+  try {
+    rawBody = await readBody(req);
+  } catch {
+    // Client disconnected or the request stream broke mid-body.
+    res.status(400).end();
+    return;
+  }
+  if (rawBody === null) {
+    res.status(413).end();
+    return;
+  }
+
+  let body;
+  try {
+    body = JSON.parse(rawBody.toString("utf8"));
+  } catch {
+    res.status(400).end();
+    return;
+  }
+
   const url =
-    typeof req.body?.url === "string"
-      ? req.body.url.slice(0, MAX_URL_LENGTH)
+    typeof body?.url === "string"
+      ? body.url.slice(0, MAX_URL_LENGTH)
       : "";
   const provider =
-    typeof req.body?.provider === "string"
-      ? req.body.provider.slice(0, MAX_PROVIDER_LENGTH)
+    typeof body?.provider === "string"
+      ? body.provider.slice(0, MAX_PROVIDER_LENGTH)
       : "";
   const sourceUrl =
-    typeof req.body?.sourceUrl === "string"
-      ? req.body.sourceUrl.slice(0, MAX_SOURCE_URL_LENGTH)
+    typeof body?.sourceUrl === "string"
+      ? body.sourceUrl.slice(0, MAX_SOURCE_URL_LENGTH)
       : "";
   const pageUrl =
-    typeof req.body?.pageUrl === "string"
-      ? req.body.pageUrl.slice(0, MAX_PAGE_URL_LENGTH)
+    typeof body?.pageUrl === "string"
+      ? body.pageUrl.slice(0, MAX_PAGE_URL_LENGTH)
       : "";
   const errorType =
-    typeof req.body?.errorType === "string"
-      ? req.body.errorType.slice(0, MAX_ERROR_TYPE_LENGTH)
+    typeof body?.errorType === "string"
+      ? body.errorType.slice(0, MAX_ERROR_TYPE_LENGTH)
       : "unknown";
 
   if (!url) {
