@@ -26,11 +26,13 @@ function StayInformed() {
     setIsSending(true);
     setIsSent(false);
 
-    const miel = e.target.elements.i_prefer_usps_mail.value;
+    const i_prefer_usps_mail = e.target.elements.i_prefer_usps_mail.checked
+      ? "1"
+      : "";
 
     const body = JSON.stringify({
       email,
-      miel,
+      i_prefer_usps_mail,
     });
 
     const res = await fetch("/mailchimp", {

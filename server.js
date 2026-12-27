@@ -31,6 +31,7 @@ const numCPUs =
 
 const serverFunctions = require("./lib/serverFunctions");
 const { FEEDBACK_TYPES, feedbackEmailBody } = require("./lib/feedbackEmail");
+const { isHoneypotTripped } = require("./lib/honeypot");
 const { MAILCHIMP_GROUP_IDS, MAILCHIMP_LIST_ID } = require("./constants/site");
 const { LOCAL_SUBDOMAINS } = require("./constants/local");
 
@@ -240,9 +241,9 @@ function doMailchimp() {
     }
 
     // bot captcha
-    if (req.body?.i_prefer_usps_mail && req.body.i_prefer_usps_mail === "1") {
-      console.error("Mailchimp request body has i_prefer_usps_mail set to 1");
-      return res.sendStatus(400);
+    if (isHoneypotTripped(req.body)) {
+      console.warn("Mailchimp request tripped the honeypot");
+      return res.sendStatus(200);
     }
 
     const email = req.body.email || "";
@@ -296,8 +297,10 @@ function doMailchimp() {
 function doContact() {
   return async (req, res) => {
     if (!req.body) return res.sendStatus(400);
-    if (req.body?.i_prefer_usps_mail && req.body.i_prefer_usps_mail === "1")
-      return res.sendStatus(400);
+    if (isHoneypotTripped(req.body)) {
+      console.warn("Contact request tripped the honeypot");
+      return res.sendStatus(200);
+    }
 
     const email = req.body.email || "";
     const name = req.body.name || "";
@@ -325,8 +328,10 @@ function doContact() {
 function feedback() {
   return async (req, res) => {
     if (!req.body) return res.sendStatus(400);
-    if (req.body.i_prefer_usps_mail && req.body.i_prefer_usps_mail === "1")
-      return res.sendStatus(400);
+    if (isHoneypotTripped(req.body)) {
+      console.warn("Feedback request tripped the honeypot");
+      return res.sendStatus(200);
+    }
 
     // type goes into the subject line
     const type = req.body.type;

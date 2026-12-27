@@ -113,14 +113,16 @@ class ContactForm extends React.Component {
     const name = this.state.name;
     const message = this.state.message;
     const subject = this.state.subject;
-    const miel = e.target.elements.i_prefer_usps_mail.value;
+    const i_prefer_usps_mail = e.target.elements.i_prefer_usps_mail.checked
+      ? "1"
+      : "";
 
     const body = JSON.stringify({
       email: email,
       name: name,
       subject: subject,
       message: message,
-      miel: miel,
+      i_prefer_usps_mail: i_prefer_usps_mail,
     });
     const res = await fetch("/g/contact", {
       method: "POST",

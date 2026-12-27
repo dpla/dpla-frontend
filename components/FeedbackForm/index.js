@@ -125,14 +125,16 @@ class FeedbackForm extends React.Component {
     const message = this.state.message;
     const type = this.state.type;
     const email = this.state.email;
-    const miel = e.target.elements.i_prefer_usps_mail.value;
+    const i_prefer_usps_mail = e.target.elements.i_prefer_usps_mail.checked
+      ? "1"
+      : "";
     const body = JSON.stringify({
       url: url,
       browser: browser,
       type: type,
       message: message,
       email: email,
-      miel: miel,
+      i_prefer_usps_mail: i_prefer_usps_mail,
     });
     try {
       const res = await fetch("/g/feedback", {

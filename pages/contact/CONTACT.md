@@ -22,11 +22,11 @@ The form (`components/ContactComponents/ContactForm/index.js`) collects:
 | Your email | email input | Required |
 | Your message | textarea | Required |
 | Subject | dropdown | Required — see options below |
-| `i_prefer_usps_mail` | hidden checkbox | Honeypot anti-spam field — submissions with this set to `1` are silently rejected |
+| `i_prefer_usps_mail` | hidden checkbox | Honeypot anti-spam field — the form posts `"1"` when checked and `""` otherwise; submissions with `"1"` are silently dropped |
 
 On submit, the form POSTs JSON to **`/g/contact`**, a custom Express route defined in `server.js` (not a Next.js API route). That handler:
 
-1. Rejects the request if the honeypot field is set.
+1. Returns HTTP 200 without sending anything if the honeypot field is `"1"`.
 2. Sends the email to `info@dp.la` with the subject line `DPLA Site Contact: {subject}`.
 3. Returns HTTP 200 on success; the form displays a "Thank you!" confirmation.
 
