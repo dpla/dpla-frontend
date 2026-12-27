@@ -13,6 +13,7 @@ import { LOCALS } from "constants/local";
 import utils from "stylesheets/utils.module.css";
 import contentCss from "stylesheets/content-pages.module.css";
 import { washObject } from "lib/washObject";
+import localMarkdownRoute from "lib/localMarkdownRoute";
 import rehypeRaw from "rehype-raw";
 
 function MarkdownPage(props) {
@@ -99,12 +100,12 @@ export async function getServerSideProps(context) {
   const section = context.query.section;
   const subsection = context.query.subsection;
   const asPath = subsection ? `/${section}/${subsection}` : `/${section}`;
-  const routes = local["routes"];
-  const pageData = routes[asPath];
+  const pageData = localMarkdownRoute(local, asPath);
   // `/local/markdown` is only meant to be reached via the section rewrites in
   // next.config.js. A direct hit (e.g. an internal health check) arrives with
-  // no `section`, so asPath won't match a route and pageData is undefined —
-  // return a 404 instead of throwing a 500 on pageData.path below.
+  // no `section`, so asPath won't match a route, and some locals (wisconsin,
+  // florida, nwdh, njde) have no `routes` key. Return a 404 instead of
+  // throwing a 500 on pageData.path below.
   if (!pageData) {
     return { notFound: true };
   }
