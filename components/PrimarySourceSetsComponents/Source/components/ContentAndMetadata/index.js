@@ -1,5 +1,5 @@
 import React from "react";
-import ExpandableText from "components/PrimarySourceSetsComponents/ExpandableText";
+import ExpandableText from "components/shared/ExpandableText";
 import PssMarkdown from "components/PrimarySourceSetsComponents/PssMarkdown";
 import InlineMarkdown from "components/shared/InlineMarkdown";
 
