@@ -8,40 +8,58 @@ import css from "./ExpandableText.module.css";
 // within the cut at the current width.
 const ExpandableText = ({
   children,
+  id: suppliedId,
   className,
   collapsedClassName,
   moreLabel,
 }) => {
-  // null until mounted: open, and nothing to toggle
-  const [isOpen, setIsOpen] = useState(null);
+  // Leave the full text visible until the browser attaches the element.
+  const [element, setElement] = useState(null);
+  const [isOpen, setIsOpen] = useState(false);
   const [overflows, setOverflows] = useState(false);
-  useEffect(() => setIsOpen(false), []);
-  const id = useId();
-  const ref = useRef(null);
+  const generatedId = useId();
+  const id = suppliedId ?? generatedId;
+  const toggleRef = useRef(null);
 
   // Only a collapsed box can be measured; while open, the last answer stands
   // (the observer's first callback, on observe, takes the first reading)
   useEffect(() => {
-    if (isOpen !== false) return undefined;
-    const element = ref.current;
+    if (!element || isOpen) return undefined;
     const observer = new ResizeObserver(() =>
-      setOverflows(element.scrollHeight > element.clientHeight),
+      // Font metrics can add one pixel even when every line fits.
+      setOverflows(element.scrollHeight > element.clientHeight + 1),
     );
     observer.observe(element);
     return () => observer.disconnect();
-  }, [isOpen]);
+  }, [element, isOpen]);
+
+  // Expansion or collapse can move the focused link or button off screen.
+  useEffect(() => {
+    const focused = document.activeElement;
+    if (
+      focused?.matches(":focus-visible") &&
+      (element?.contains(focused) || focused === toggleRef.current)
+    ) {
+      focused.scrollIntoView({ block: "nearest" });
+    }
+  }, [element, isOpen]);
 
   return (
     <>
       <div
         id={id}
-        ref={ref}
-        className={`${className} ${isOpen === false ? collapsedClassName : ""}`}
+        ref={setElement}
+        onFocus={() => {
+          // A link below the cut is still in the tab order.
+          if (overflows) setIsOpen(true);
+        }}
+        className={`${className} ${element && !isOpen ? collapsedClassName : ""}`}
       >
         {children}
       </div>
-      {isOpen !== null && (isOpen || overflows) && (
+      {(isOpen || overflows) && (
         <button
+          ref={toggleRef}
           type="button"
           className={css.toggle}
           aria-controls={id}

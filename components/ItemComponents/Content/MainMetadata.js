@@ -1,4 +1,5 @@
 import React from "react";
+import ExpandableText from "components/shared/ExpandableText";
 
 import ItemImage from "./ItemImage";
 import IIIFViewer from "./IIIFViewer";
@@ -30,17 +31,6 @@ function RightsBadge({ url }) {
 }
 
 class MainMetadata extends React.Component {
-  state = { isOpen: true }; // show it if js is disabled
-
-  componentDidMount() {
-    // now collapse it
-    this.setState({ isOpen: false });
-  }
-
-  showMoreDescription() {
-    this.setState({ isOpen: true });
-  }
-
   renderRightsBadge(item) {
     /* 
     for situations where the rights are in sourceResource
@@ -58,12 +48,14 @@ class MainMetadata extends React.Component {
   }
 
   render() {
-    const { isOpen } = this.state;
     const { item } = this.props;
     // On the Transcribe local, items that carry a IIIF manifest get the full
     // page viewer in place of the thumbnail; everywhere else is unchanged.
     const showIiifViewer =
       process.env.NEXT_PUBLIC_LOCAL_ID === "transcribe" && !!item.iiifManifest;
+    const description = Array.isArray(item.description)
+      ? item.description.map((element, index) => <p key={index}>{element}</p>)
+      : item.description;
     const maxDescriptionLength = 600; //characters
     const descriptionIsLong = item.description
       ? joinIfArray(item.description).length > maxDescriptionLength
@@ -139,31 +131,18 @@ class MainMetadata extends React.Component {
             <div className={css.termValuePair}>
               <dt className={css.term}>Description</dt>
               <dd className={`${css.value} ${css.mainMetadataText}`}>
-                <div
-                  id="dpla-description"
-                  className={`${
-                    descriptionIsLong ? css.longDescription : ""
-                  } ${isOpen ? css.open : ""}`}
-                >
-                  {Array.isArray(item.description)
-                    ? item.description.map((element, index) => {
-                        return <p key={index}>{element}</p>;
-                      })
-                    : item.description}
-                </div>
-                {descriptionIsLong && (
-                  <div
-                    id="dpla-showmore"
-                    aria-hidden="true"
-                    className={`${css.showMore} ${isOpen ? css.open : ""}`}
+                {descriptionIsLong ? (
+                  <ExpandableText
+                    key={item.id}
+                    id="dpla-description"
+                    className={css.description}
+                    collapsedClassName={css.longDescription}
+                    moreLabel="Show full description"
                   >
-                    <span
-                      className={`link`}
-                      onClick={() => this.showMoreDescription()}
-                    >
-                      Show full description
-                    </span>
-                  </div>
+                    {description}
+                  </ExpandableText>
+                ) : (
+                  <div id="dpla-description">{description}</div>
                 )}
               </dd>
             </div>
