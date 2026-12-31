@@ -18,11 +18,11 @@
     "prepare": "husky"
   },
   "dependencies": {
-    "@aws-sdk/client-ses": "^3.1194.0",
+    "@aws-sdk/client-ses": "^3.1197.0",
     "@mailchimp/mailchimp_marketing": "^3.0.80",
-    "@sentry/nextjs": "^11.28.0",
+    "@sentry/nextjs": "^11.29.0",
     "@sentry/node": "^11.27.0",
-    "@sentry/profiling-node": "^11.28.0",
+    "@sentry/profiling-node": "^11.29.0",
     "@types/mailchimp__mailchimp_marketing": "^3.0.22",
     "dayjs": "^1.11.23",
     "decode-named-character-reference": "^1.0.0",
@@ -40,7 +40,7 @@
     "rehype-raw": "^7.0.0",
     "slick-carousel": "^2.0.0",
     "striptags": "^3.2.0",
-    "xml-formatter": "^3.7.1"
+    "xml-formatter": "^3.8.1"
   },
   "devDependencies": {
     "@next/bundle-analyzer": "^16.5.3",
